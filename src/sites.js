@@ -91,6 +91,15 @@ globalThis.Affordable ??= {};
   shop('IndiaMART', 'India', { 'indiamart.com': 'INR' }, null, { perPiece: true });
   shop('Samsung', 'India', { 'samsung.com': 'INR' }, null, { path: '/in/' });
   shop('Libas', 'India', { 'libas.in': 'INR' });
+  shop('Snapdeal', 'India', { 'snapdeal.com': 'INR' }, '.strike, .from-price-text, .to-price-text');
+  shop('CaratLane', 'India', { 'caratlane.com': 'INR' });
+  shop('Lifestyle', 'India', { 'lifestylestores.com': 'INR' }, null, { path: '/in/' });
+  shop('Shoppers Stop', 'India', { 'shoppersstop.com': 'INR' });
+  shop('HealthKart', 'India', { 'healthkart.com': 'INR' });
+  shop('Fabindia', 'India', { 'fabindia.com': 'INR' });
+  shop('Noise', 'India', { 'gonoise.com': 'INR' });
+  shop('Hopscotch', 'India', { 'hopscotch.in': 'INR' });
+  shop('Snitch', 'India', { 'snitch.com': 'INR' });
 
   Affordable.SITES = sites;
   // Settings stores bare hostnames. The popup and content script also know

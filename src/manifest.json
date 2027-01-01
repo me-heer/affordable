@@ -115,7 +115,16 @@
         "https://*.manyavar.com/en-in/*",
         "https://*.indiamart.com/*",
         "https://*.samsung.com/in/*",
-        "https://*.libas.in/*"
+        "https://*.libas.in/*",
+        "https://*.snapdeal.com/*",
+        "https://*.caratlane.com/*",
+        "https://*.lifestylestores.com/in/*",
+        "https://*.shoppersstop.com/*",
+        "https://*.healthkart.com/*",
+        "https://*.fabindia.com/*",
+        "https://*.gonoise.com/*",
+        "https://*.hopscotch.in/*",
+        "https://*.snitch.com/*"
       ],
       "run_at": "document_start",
       "css": [

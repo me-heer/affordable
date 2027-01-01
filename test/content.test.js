@@ -161,6 +161,9 @@ test('country paths disambiguate local symbols without overriding explicit curre
 
 test('selling prices in the new shops exclude old prices, units and discounts', async () => {
   for (const [host, html, amount] of [
+    ['snapdeal.com', '<div><span class="strike">Rs. 999</span><span>Rs. 359</span></div><div><span class="from-price-text">Rs. 115</span><span class="to-price-text">Rs. 2289</span></div>', 359],
+    ['shoppersstop.com', '<div><div>₹3149</div><s>₹4499</s><p>30% Off</p></div><div><span>Get it at</span><span>₹2949</span><span>with coupon</span></div>', 3149],
+    ['healthkart.com', '<span>₹3,649</span><div><span> <!-- -->₹3,540</span><span>for Premium Member</span></div>', 3649],
     ['croma.com', '<span class="new-price">₹4,490.00</span><span class="old-price">₹5,990</span><span>(Save ₹1,500, 25.04% off)</span>', 4490],
     ['bigbasket.com', '<span>₹<!-- -->18.00</span><s>₹20</s><span>₹9/kg</span>', 18],
     ['nike.in', '<div><input type="range"></div><div><div>₹<!-- -->1,048</div><div>₹20,000 +</div></div><h3><span>₹</span>12,236</h3><h3 style="text-decoration:line-through"><span>₹</span>15,295</h3>', 12236],
@@ -181,6 +184,8 @@ test('Noon keeps its own currency glyph but gives the card a readable original p
 });
 
 test('listing fragments: split React text, unstruck MRP and secondary offer', async () => {
+  await shop('indiamart.com', '<p><span><b>₹ 5,000</b></span><span> / <!-- -->Piece</span></p><p>₹50 / kg</p>');
+  assert.deepEqual(await prices(), [['₹ 5,000 / Piece', '5 days']]);
   await shop('myntra.com', `<div class="product-price"><span>
     <span class="product-discountedPrice"><!-- react-text: 399 -->Rs. <!-- /react-text --><!-- react-text: 400 -->613<!-- /react-text --></span>
     <span class="product-strike"><!-- react-text: 402 -->Rs. <!-- /react-text --><!-- react-text: 403 -->2499<!-- /react-text --></span>

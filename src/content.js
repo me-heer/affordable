@@ -8,7 +8,7 @@
   const ignore = 'script,style,noscript,textarea,select,option,svg,del,s,strike,[contenteditable=true],[role=slider],[role=option],[role=checkbox],.sr-only,.visually-hidden' + (site.skip ? ',' + site.skip : '');
   const exact = /(?:^|[/.#?&=_-])(?:cart|viewcart|shoppingcart|bag|basket|checkout|check-out|payments?|pay|orders?|orderhistory|orderdetails|buy-now)(?:$|[/.#?&=_-])/i;
   const before = /(?:\b(?:save|savings|was|mrp|m\.r\.p|list price|previous price|original price|regular price|offer price|best price|get it for|resold offers|protection plan at just|price dropped by|up to|upto|under|above|over|cashback(?: worth)?|emi|delivery|shipping|exchange|per \w+|sub[ -]?total|total(?: amount)?)|^off|\d+\s*[x×]|\d\s*[-–—])\s*[.:]*$/i;
-  const after = /^(?:[-–—](?!\s*\d+\s*%)|\/|(?:per|each month|off(?:$|\s+(?:on exchange|mrp|with))|with(?:$| (?:no interest|(?:a )?coupon|(?:all applicable|bank)\s+offers?))|cashback|minimum spend)\b|list price is)/i;
+  const after = /^(?:[-–—](?!\s*\d+\s*%)|\/|(?:per|each month|for (?:premium )?members?|off(?:$|\s+(?:on exchange|mrp|with))|with(?:$| (?:no interest|(?:a )?coupon|(?:all applicable|bank)\s+offers?))|cashback|minimum spend)\b|list price is)/i;
   const badges = new Map();
   const info = new WeakMap();
   Affordable.priceInfo = element => info.get(element) ?? null;
@@ -127,6 +127,16 @@
           /^(?:to|[-–—])$/i.test(adjacent(el, 'previousSibling'))) continue;
       if (next && (next.matches('sup, [class*=fraction i], [class*=cent i]') || price.text.includes('$')) && /^\d\d$/.test(next.textContent)) continue;
       if (price.nodes.includes(node) && !excluded(el)) {
+        // IndiaMART may wrap the amount separately from its / Piece suffix.
+        if (site.perPiece) {
+          const amount = el.textContent.trim();
+          for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+            const row = p.textContent.trim();
+            if (row === amount) continue;
+            if (row.replace(/\s*\/\s*piece$/i, '') === amount) el = p;
+            break;
+          }
+        }
         // Keep the amount unbroken, but let the note wrap after it (IKEA).
         const parent = el.parentElement;
         if (parent?.childElementCount === 1 && parent.textContent.trim() === el.textContent.trim() &&

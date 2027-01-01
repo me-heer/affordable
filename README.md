@@ -34,7 +34,7 @@ The extension asks only for the `storage` and `activeTab` permissions. Its one n
 | Region | Shops |
 | --- | --- |
 | Worldwide | AliExpress, Amazon, Apple, ASOS, eBay, IKEA, Lenskart, Nike |
-| India | Ajio, Apollo Pharmacy, Bewakoof, BIBA, BigBasket, BlueStone, boAt, Cashify, Croma, Decathlon, DMart, FirstCry, Flipkart, GIVA, IndiaMART, Libas, Licious, Mamaearth, Manyavar, Meesho, Myntra, Netmeds, Nykaa, OLX, OnePlus, Pantaloons, Pepperfry, PharmEasy, Poorvika, Puma, Purplle, RedTape, Reliance Digital, Samsung, Shopsy, SUGAR, Tata 1mg, Tata CLiQ, The Sleep Company, The Souled Store, Tira, Urban Ladder, Vijay Sales, Westside, Wooden Street, Xiaomi, Zara |
+| India | Ajio, Apollo Pharmacy, Bewakoof, BIBA, BigBasket, BlueStone, boAt, CaratLane, Cashify, Croma, Decathlon, DMart, Fabindia, FirstCry, Flipkart, GIVA, HealthKart, Hopscotch, IndiaMART, Libas, Licious, Lifestyle, Mamaearth, Manyavar, Meesho, Myntra, Netmeds, Noise, Nykaa, OLX, OnePlus, Pantaloons, Pepperfry, PharmEasy, Poorvika, Puma, Purplle, RedTape, Reliance Digital, Samsung, Shoppers Stop, Shopsy, Snapdeal, Snitch, SUGAR, Tata 1mg, Tata CLiQ, The Sleep Company, The Souled Store, Tira, Urban Ladder, Vijay Sales, Westside, Wooden Street, Xiaomi, Zara |
 | Middle East | Noon |
 | South Africa | Takealot |
 | United Kingdom | John Lewis, Zalando |
