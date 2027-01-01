@@ -64,10 +64,24 @@ test('only shop domains receive the engine', () => {
 test('tight prices: ellipsis, expanding grid track and a roomy control', async () => {
   await shop('olx.in', `<div style="width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">₹ 1,65,000</div>
     <section style="display:grid;grid-template-columns:max-content"><div><span>₹999</span></div></section>
-    <p>₹800</p>`);
-  assert.deepEqual(await page.$$eval('[data-affordable-tight]', els => els.map(el => el.textContent)), ['₹ 1,65,000', '₹999']);
+    <div style="width:320px"><div style="width:fit-content"><span>₹650</span></div></div>
+    <div style="width:190px;white-space:nowrap;overflow:hidden"><span>₹300</span> <span>₹500</span></div>
+    <div style="width:100px;height:20px;overflow:hidden"><span>₹400</span></div>
+    <p>₹800</p>
+    <div style="height:0"><div style="width:100px"><span> <span style="white-space:nowrap">₹350</span></span></div></div>`);
+  assert.deepEqual(await page.$$eval('[data-affordable-tight]', els => els.map(el => el.textContent)), ['₹ 1,65,000', '₹999', '₹500', '₹400']);
   await settings({ disabled: true });
   assert.equal(await page.$('[data-affordable-tight]'), null);
+});
+
+test('resizing restores full notes and collapses them again when necessary', async () => {
+  await shop('olx.in', '<div style="width:20vw;white-space:nowrap;overflow:hidden">₹750</div>');
+  const original = page.viewport();
+  for (const width of [360, original.width]) {
+    await page.setViewport({ ...original, width });
+    await page.waitForFunction(tight => document.querySelector('div').hasAttribute('data-affordable-tight') === tight,
+      { timeout: 2000 }, width === 360);
+  }
 });
 
 test('a delayed fade reveals the selling price beside a bare list price', async () => {
@@ -123,6 +137,12 @@ test('selling prices in the new shops exclude old prices, units and discounts', 
     await shop(host, html);
     assert.deepEqual(await page.$$eval('[data-affordable]', els => els.map(el => Affordable.priceInfo(el).amount)), [amount], host);
   }
+});
+
+test('Noon keeps its own currency glyph but gives the card a readable original price', async () => {
+  await shop('noon.com', '<div><span>\ue001</span><strong>149</strong></div>');
+  await settings({ strictPriceMode: true });
+  assert.deepEqual(await page.$eval('div', el => [el.textContent, Affordable.priceInfo(el).original]), ['\ue001150', 'AED 149']);
 });
 
 test('listing fragments: split React text, unstruck MRP and secondary offer', async () => {

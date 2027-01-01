@@ -51,7 +51,9 @@ globalThis.Affordable ??= {};
             const remainingDays = Math.round(days) % workDays;
             const shortMonths = compact(days / workDays);
             label = shortMonths < 12 ? plural(shortMonths, 'month') : plural(compact(days / workDays / 12), 'year');
-            if (months >= 12) {
+            if (shortMonths === 12 || months === 12) {
+              phrase = '1 year';
+            } else if (months > 12) {
               const years = Math.floor(months / 12);
               const remainingMonths = months % 12;
               phrase = plural(years, 'year');

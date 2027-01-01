@@ -92,8 +92,8 @@
     }
     text = text.replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim();
     const bare = site.bare && el.matches(site.bare);
-    const source = site.glyph ? text.replaceAll(site.glyph, currency) : text;
-    const price = Affordable.parsePrice(source, { currency, bare });
+    if (site.glyph) text = text.replaceAll(site.glyph, `${currency} `).replace(/\s+/g, ' ');
+    const price = Affordable.parsePrice(text, { currency, bare });
     if (!price || (bare && price.amount !== Number(el.dataset.price))) return null;
     // A range is usually a filter. Require explicit product-card semantics.
     if (price.upper && (price.upper < price.amount ||
@@ -113,7 +113,14 @@
       if (/^(?:to|[-–—])$/i.test(adjacent(el, 'nextSibling')) ||
           /^(?:to|[-–—])$/i.test(adjacent(el, 'previousSibling'))) continue;
       if (next && (next.matches('sup, [class*=fraction i], [class*=cent i]') || price.text.includes('$')) && /^\d\d$/.test(next.textContent)) continue;
-      if (price.nodes.includes(node) && !excluded(el)) found.set(el, price);
+      if (price.nodes.includes(node) && !excluded(el)) {
+        // Keep the amount unbroken, but let the note wrap after it (IKEA).
+        const parent = el.parentElement;
+        if (parent?.childElementCount === 1 && parent.textContent.trim() === el.textContent.trim() &&
+            getComputedStyle(el).whiteSpace === 'nowrap' &&
+            getComputedStyle(parent).display === 'inline' && getComputedStyle(parent).whiteSpace === 'normal') el = parent;
+        found.set(el, price);
+      }
       return;
     }
   }
@@ -225,33 +232,11 @@
       for (const el of badges.keys()) if (!active || !el.isConnected) stale.add(el);
       removed = false;
     }
-    // Compare layout before and after the entire batch, never between prices.
-    // A fixed-width price can clip its own badge; an auto-sized one can push
-    // out the containing grid track several levels up.
-    const widths = new Map();
-    for (const el of found.keys()) {
-      if (el.hasAttribute('data-affordable-tight')) continue;
-      for (let p = el; p && !widths.has(p); p = p.parentElement) {
-        widths.set(p, [p.clientWidth, p.scrollWidth]);
-      }
-    }
     for (const el of stale) if (!found.has(el)) restore(el);
+    const boxes = measure(found);
     for (const [el, price] of found) annotate(el, price);
     document.documentElement?.toggleAttribute('data-affordable-hover', !!active && settings.hoverMode);
-    const expanded = new Set();
-    const clipped = new Set();
-    for (const [el, [width, scroll]] of widths) {
-      if (el.clientWidth !== width) expanded.add(el);
-      if (el.scrollWidth > Math.max(el.clientWidth, scroll)) clipped.add(el);
-    }
-    for (const el of found.keys()) {
-      if (!badges.has(el)) continue;
-      for (let p = el; p; p = p.parentElement) {
-        if (!clipped.has(p) && (p === el || !expanded.has(p))) continue;
-        el.setAttribute('data-affordable-tight', '');
-        break;
-      }
-    }
+    fit(found, boxes);
     for (const root of shadows) {
       if (!active || !root.host.isConnected) {
         shadows.delete(root);
@@ -262,6 +247,68 @@
     // shop's next microtask (including React's own reconciliation).
     observer.takeRecords();
   }
+
+  // Compare the whole batch with and without in-flow notes. A shrink-to-fit
+  // wrapper may grow freely; grid columns and scrollable bounds may not.
+  function measure(prices) {
+    const boxes = new Map();
+    for (const el of prices.keys()) {
+      for (let p = el; p; p = p.parentElement) {
+        if (boxes.has(p)) {
+          boxes.get(p).shared = true;
+          break;
+        }
+        const style = getComputedStyle(p);
+        boxes.set(p, { width: p.clientWidth, scroll: p.scrollWidth, excess: p.scrollHeight - p.clientHeight,
+          flex: style.display.endsWith('flex'),
+          columns: style.display.endsWith('grid') ? style.gridTemplateColumns : null });
+      }
+    }
+    return boxes;
+  }
+
+  function fit(prices, boxes) {
+    const tight = [];
+    for (const el of prices.keys()) el.removeAttribute('data-affordable-tight');
+    for (const [p, box] of boxes) {
+      box.wider = p.clientWidth > box.width + 1;
+      box.gridChanged = box.columns && box.columns !== getComputedStyle(p).gridTemplateColumns;
+      box.overflow = p.scrollWidth > Math.max(p.clientWidth, box.scroll) + 1;
+      // A second line can lengthen the page or a zero-height flow wrapper.
+      // Only a local box can cut it off or let it overlap the next row.
+      box.tooTall = p !== document.body && p !== document.documentElement &&
+        p.clientHeight > 0 && p.scrollHeight - p.clientHeight > box.excess + 3;
+    }
+    for (const el of prices.keys()) {
+      if (!badges.has(el)) continue;
+      for (let p = el; p; p = p.parentElement) {
+        const box = boxes.get(p);
+        const parent = boxes.get(p.parentElement);
+        const widerCard = box.wider && (parent?.gridChanged || (parent?.flex && parent.shared && p !== el));
+        if (!widerCard && !box.overflow && !box.tooTall) continue;
+        // A shared container can overflow because of a different price.
+        const price = el.getBoundingClientRect();
+        const bounds = p.getBoundingClientRect();
+        if ((widerCard && price.right > bounds.left + box.width + 1) ||
+            (box.overflow && (p === el || price.right > bounds.right + 1 || price.left < bounds.left - 1)) ||
+            (box.tooTall && (p === el || price.bottom > bounds.bottom + 3))) {
+          tight.push(el);
+          break;
+        }
+      }
+    }
+    for (const el of tight) el.setAttribute('data-affordable-tight', '');
+  }
+
+  let resize;
+  window.addEventListener('resize', () => {
+    clearTimeout(resize);
+    resize = setTimeout(() => {
+      if (!active) return;
+      for (const el of badges.keys()) el.setAttribute('data-affordable-tight', '');
+      fit(badges, measure(badges));
+    }, 150);
+  });
 
   function queue(root) {
     // Only the shop's body is in scope. The hover card lives beside it.
