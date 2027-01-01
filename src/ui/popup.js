@@ -1,236 +1,134 @@
-/* Affordable — popup logic. Classic script; expects window.Affordable
-   (engine) and window.AffordableUI (shared.js) to be loaded first. */
-"use strict";
+/* Affordable: popup. Classic script after the core scripts and shared.js. */
+'use strict';
 
 (() => {
-  const UI = window.AffordableUI;
+  const A = globalThis.Affordable;
+  const UI = globalThis.AffordableUI;
   const $ = (id) => document.getElementById(id);
 
-  const els = {
-    saveStatus: $("saveStatus"),
-    openSettings: $("openSettings"),
-    siteHost: $("siteHost"),
-    siteState: $("siteState"),
-    siteExtra: $("siteExtra"),
-    siteSwitch: $("siteSwitch"),
-    siteSwitchWrap: $("siteSwitchWrap"),
-    globalSwitch: $("globalSwitch"),
-    salary: $("salary"),
-    salaryCur: $("salaryCur"),
-    calcAmount: $("calcAmount"),
-    calcCur: $("calcCur"),
-    calcResult: $("calcResult"),
-    calcStrip: $("calcStrip"),
-    calcPhrase: $("calcPhrase"),
-    calcPct: $("calcPct"),
-    calcEmpty: $("calcEmpty"),
-    segTime: $("segTime"),
-    segPct: $("segPct"),
-    hoverSwitch: $("hoverSwitch"),
-    colourSwitch: $("colourSwitch"),
-    allSettings: $("allSettings")
-  };
+  let settings = A.normaliseSettings({});
+  let site = { kind: 'none', hostname: '', site: null };
 
-  let settings = null;
-  let site = { kind: "no-url", hostname: "", site: null };
-  const status = UI.createSaveStatus(els.saveStatus);
-  const save = UI.createSaver(status);
+  const save = UI.saver($('saveStatus'), { onError: () => render() });
+  const currency = () => settings.currency || UI.suggestedCurrency();
+  const drawMonth = UI.month($('month'));
 
-  function displayCurrency() {
-    return settings.currency || UI.suggestedCurrency() || "";
-  }
-
-  function renderCurrencySymbols() {
-    const sym = UI.currencySymbol(displayCurrency());
-    els.salaryCur.textContent = sym;
-    els.calcCur.textContent = sym;
-  }
+  const salary = UI.amountField($('salary'), {
+    currency,
+    onValue(value) {
+      const patch = { salary: value };
+      if (!settings.currency) patch.currency = currency();
+      save(patch, 400).then((next) => { if (next) { settings = next; renderSite(); } });
+      renderCalc(value);
+    },
+  });
+  const price = UI.amountField($('price'), { currency, onValue: () => renderCalc() });
 
   function renderSite() {
-    const host = UI.shortHost(site.hostname);
-    els.siteExtra.hidden = true;
+    const host = $('siteHost');
+    const state = $('siteState');
+    const siteSwitch = $('siteSwitch');
+    const offEverywhere = settings.disabled;
+    document.body.dataset.site = site.kind;
+    document.body.classList.toggle('is-off', offEverywhere);
+    document.body.classList.toggle('is-off-here', site.kind === 'supported' && settings.disabledSites.includes(site.hostname));
+    state.textContent = '';
+    siteSwitch.hidden = site.kind !== 'supported';
 
-    if (site.kind === "no-url") {
-      els.siteHost.textContent = "This page";
-      els.siteState.textContent = "Affordable can’t read this page.";
-      els.siteSwitch.disabled = true;
-      els.siteSwitch.checked = false;
-      return;
+    if (site.kind === 'none') {
+      host.textContent = 'This page';
+      state.textContent = 'Work time shows on shop websites.';
+    } else if (site.kind === 'unsupported') {
+      host.textContent = UI.shortHost(site.hostname);
+      const link = document.createElement('a');
+      link.href = UI.REQUEST_SHOP_URL;
+      link.target = '_blank';
+      link.rel = 'noreferrer';
+      link.textContent = 'Ask for it';
+      state.append('Not a supported shop yet. ', link);
+    } else {
+      const offHere = settings.disabledSites.includes(site.hostname);
+      host.textContent = UI.shortHost(site.hostname);
+      siteSwitch.checked = !offHere && !offEverywhere;
+      siteSwitch.disabled = offEverywhere;
+      $('siteSwitchLabel').textContent = `Show work time on ${UI.shortHost(site.hostname)}`;
+      state.textContent = offEverywhere ? 'Off on all shops' : offHere ? 'Switched off here' : 'Showing work time';
     }
 
-    els.siteHost.textContent = host;
-    els.siteHost.title = site.hostname;
+    $('allSwitch').checked = !offEverywhere;
+    $('allState').textContent = offEverywhere ? 'Off on all shops' : 'On';
+  }
 
-    if (site.kind === "unsupported") {
-      els.siteState.textContent = "Not a supported shop.";
-      els.siteSwitch.disabled = true;
-      els.siteSwitch.checked = false;
-      els.siteExtra.hidden = false;
-      els.siteExtra.innerHTML = "";
-      const link = document.createElement("a");
-      link.href = "https://github.com/me-heer/affordable/issues/new";
-      link.target = "_blank";
-      link.rel = "noreferrer";
-      link.textContent = "Ask for this shop to be supported";
-      els.siteExtra.appendChild(link);
-      return;
+  function renderCalc(salaryValue = settings.salary) {
+    const s = { ...settings, salary: salaryValue };
+    const amount = price.value();
+    const time = $('resultTime');
+    const note = $('resultNote');
+    const result = $('result');
+
+    let days = 0;
+    let over = false;
+    if (!s.salary) {
+      result.dataset.state = 'empty';
+      time.textContent = `Your month: ${s.workDays} work days`;
+      note.textContent = 'Add your take-home pay to see what a price takes.';
+    } else if (!amount) {
+      result.dataset.state = 'empty';
+      const perDay = s.salary / s.workDays;
+      time.textContent = `${UI.formatMoney(Math.round(perDay), currency())} a day`;
+      note.textContent = 'Type a price to fill in the days it takes to earn.';
+    } else {
+      const { result: r, days: d } = UI.daysOf(amount, s);
+      days = d;
+      over = s.budget != null && amount > s.budget;
+      result.dataset.state = over ? 'over' : 'result';
+      time.textContent = r.label;
+      note.textContent = over
+        ? `${r.percent} of a month’s pay, over your ${UI.formatMoney(s.budget, currency())} budget`
+        : `${r.percent} of a month’s pay`;
     }
-
-    els.siteSwitch.disabled = false;
-    const offHere = settings.disabledSites.includes(site.hostname);
-    els.siteSwitch.checked = !offHere;
-    els.siteState.textContent = offHere ? "Paused on this site." : "Supported shop.";
+    drawMonth({ days, workDays: s.workDays, workHours: s.workHours, over });
   }
 
-  function renderPauseState() {
-    document.body.classList.toggle("paused", !!settings.disabled);
-    els.globalSwitch.checked = !!settings.disabled;
-    if (settings.disabled) {
-      els.siteExtra.hidden = false;
-      els.siteExtra.textContent = "Paused everywhere. Prices show as usual.";
-    }
-  }
-
-  function renderPay() {
-    if (document.activeElement !== els.salary) {
-      els.salary.value = settings.salary == null ? "" : String(settings.salary);
-    }
-    document.body.classList.toggle("no-salary", !settings.salary);
-  }
-
-  function renderDisplay() {
-    els.segTime.setAttribute("aria-pressed", String(!settings.percentageMode));
-    els.segPct.setAttribute("aria-pressed", String(!!settings.percentageMode));
-    els.hoverSwitch.checked = !!settings.hoverMode;
-    els.colourSwitch.checked = !!settings.colourCodePrices;
-  }
-
-  function calcDays(result) {
-    const minutesPerDay = Math.max(1, (settings.workHours || 8) * 60);
-    return result.minutes / minutesPerDay;
-  }
-
-  function renderCalc() {
-    const amount = UI.parseAmount(els.calcAmount.value);
-    const hasAmount = isFinite(amount) && amount > 0;
-    if (!settings.salary || !hasAmount) {
-      els.calcResult.hidden = true;
-      els.calcEmpty.hidden = false;
-      els.calcEmpty.textContent = settings.salary
-        ? "Enter a price to see the work it costs."
-        : "Enter your monthly pay above, then a price here.";
-      return;
-    }
-    const result = Affordable.earnTime(amount, settings);
-    const days = calcDays(result);
-    UI.renderStrip(els.calcStrip, days, settings.workDays || 22, { maxRows: 3 });
-    els.calcPhrase.textContent = result.label;
-    els.calcPct.textContent = `${result.percent} of your monthly pay`;
-    els.calcResult.hidden = false;
-    els.calcEmpty.hidden = true;
-  }
-
-  function renderAll() {
-    renderCurrencySymbols();
+  function render() {
+    const symbol = UI.currencySymbol(currency());
+    $('salarySymbol').textContent = symbol;
+    $('priceSymbol').textContent = symbol;
+    salary.set(settings.salary);
     renderSite();
-    renderPauseState();
-    renderPay();
-    renderDisplay();
     renderCalc();
+    $('showTime').checked = !settings.percentageMode;
+    $('showShare').checked = settings.percentageMode;
+    $('hoverSwitch').checked = settings.hoverMode;
+    $('colourSwitch').checked = settings.colourCodePrices;
   }
 
-  /* ---------- events ---------- */
-
-  els.salary.addEventListener("input", () => {
-    const raw = els.salary.value.trim();
-    if (raw === "") {
-      save({ salary: null }, "salary").then(() => {
-        settings.salary = null;
-        renderPay();
-        renderCalc();
-      });
-      return;
-    }
-    const n = UI.parseAmount(raw);
-    if (!isFinite(n) || n <= 0) return;
-    save({ salary: n }, "salary").then((ok) => {
-      if (ok) {
-        settings.salary = n;
-        renderPay();
-        renderCalc();
-      }
-    });
-  });
-
-  els.calcAmount.addEventListener("input", renderCalc);
-
-  els.siteSwitch.addEventListener("change", () => {
-    if (site.kind !== "supported") return;
-    const list = settings.disabledSites.filter((h) => h !== site.hostname);
-    if (!els.siteSwitch.checked) list.push(site.hostname);
-    save({ disabledSites: list }, "sites", 0).then((ok) => {
-      if (ok) {
-        settings.disabledSites = list;
-      } else {
-        els.siteSwitch.checked = !els.siteSwitch.checked;
-      }
-      renderSite();
-    });
-  });
-
-  els.globalSwitch.addEventListener("change", () => {
-    const paused = els.globalSwitch.checked;
-    save({ disabled: paused }, "disabled", 0).then((ok) => {
-      if (ok) {
-        settings.disabled = paused;
-      } else {
-        els.globalSwitch.checked = !paused;
-      }
-      renderPauseState();
-    });
-  });
-
-  function setPercentageMode(on) {
-    save({ percentageMode: on }, "percentageMode", 0).then((ok) => {
-      if (ok) settings.percentageMode = on;
-      renderDisplay();
-    });
+  async function apply(patch) {
+    const next = await save(patch);
+    if (next) settings = next;
+    render();
   }
-  els.segTime.addEventListener("click", () => setPercentageMode(false));
-  els.segPct.addEventListener("click", () => setPercentageMode(true));
 
-  els.hoverSwitch.addEventListener("change", () => {
-    const on = els.hoverSwitch.checked;
-    save({ hoverMode: on }, "hoverMode", 0).then((ok) => {
-      if (ok) settings.hoverMode = on;
-      renderDisplay();
-    });
+  $('siteSwitch').addEventListener('change', (event) => {
+    const others = settings.disabledSites.filter((host) => host !== site.hostname);
+    apply({ disabledSites: event.target.checked ? others : [...others, site.hostname] });
   });
-
-  els.colourSwitch.addEventListener("change", () => {
-    const on = els.colourSwitch.checked;
-    save({ colourCodePrices: on }, "colourCodePrices", 0).then((ok) => {
-      if (ok) settings.colourCodePrices = on;
-      renderDisplay();
-    });
-  });
-
-  els.openSettings.addEventListener("click", UI.openSettingsPage);
-  els.allSettings.addEventListener("click", UI.openSettingsPage);
-
-  /* ---------- init ---------- */
+  $('allSwitch').addEventListener('change', (event) => apply({ disabled: !event.target.checked }));
+  for (const radio of document.querySelectorAll('input[name="showAs"]')) {
+    radio.addEventListener('change', () => apply({ percentageMode: $('showShare').checked }));
+  }
+  $('hoverSwitch').addEventListener('change', (event) => apply({ hoverMode: event.target.checked }));
+  $('colourSwitch').addEventListener('change', (event) => apply({ colourCodePrices: event.target.checked }));
+  $('allSettings').addEventListener('click', UI.openSettings);
 
   (async () => {
-    settings = await Affordable.loadSettings();
-    site = await UI.currentSite();
-    renderAll();
-    if (!settings.salary) els.salary.focus();
-
-    if (typeof Affordable.onSettingsChange === "function") {
-      Affordable.onSettingsChange((next) => {
-        settings = Object.assign({}, settings, next);
-        renderAll();
-      });
+    try {
+      [settings, site] = await Promise.all([A.loadSettings(), UI.currentSite()]);
+    } catch (error) {
+      site = await UI.currentSite();
     }
+    render();
+    (settings.salary ? $('price') : $('salary')).focus();
+    A.onSettingsChange((next) => { settings = next; render(); });
   })();
 })();

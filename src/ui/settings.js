@@ -1,435 +1,365 @@
-/* Affordable — settings page logic. Classic script; expects
-   window.Affordable (engine) and window.AffordableUI (shared.js). */
-"use strict";
+/* Affordable: settings page and first run (settings.html?welcome).
+   Classic script after the core scripts and shared.js. */
+'use strict';
 
 (() => {
-  const UI = window.AffordableUI;
+  const A = globalThis.Affordable;
+  const UI = globalThis.AffordableUI;
   const $ = (id) => document.getElementById(id);
+  const all = (selector) => Array.from(document.querySelectorAll(selector));
+  const isWelcome = new URLSearchParams(location.search).has('welcome');
 
-  const els = {
-    saveStatus: $("saveStatus"),
-    welcome: $("welcome"),
-    welcomeSalary: $("welcomeSalary"),
-    welcomeCurrency: $("welcomeCurrency"),
-    welcomeCur: $("welcomeCur"),
-    welcomeResult: $("welcomeResult"),
-    welcomeStrip: $("welcomeStrip"),
-    welcomePhrase: $("welcomePhrase"),
-    welcomeDone: $("welcomeDone"),
-    welcomeSkip: $("welcomeSkip"),
-    main: $("main"),
-    salary: $("salary"),
-    salaryCur: $("salaryCur"),
-    currency: $("currency"),
-    workDays: $("workDays"),
-    workHours: $("workHours"),
-    payExample: $("payExample"),
-    payStrip: $("payStrip"),
-    payExampleText: $("payExampleText"),
-    demoPrice: $("demoPrice"),
-    segTime: $("segTime"),
-    segPct: $("segPct"),
-    hoverSwitch: $("hoverSwitch"),
-    hoverDemo: $("hoverDemo"),
-    colourSwitch: $("colourSwitch"),
-    strictSwitch: $("strictSwitch"),
-    strictDemo: $("strictDemo"),
-    budget: $("budget"),
-    budgetCur: $("budgetCur"),
-    budgetClear: $("budgetClear"),
-    budgetExampleRow: $("budgetExampleRow"),
-    budgetDemo: $("budgetDemo"),
-    siteList: $("siteList"),
-    offSiteList: $("offSiteList"),
-    offSitesEmpty: $("offSitesEmpty"),
-    globalSwitch: $("globalSwitch")
-  };
+  let settings = A.normaliseSettings({});
 
-  /* A relatable big-ticket price per currency, for demos and welcome. */
-  const SAMPLE_PRICE = {
-    INR: 79900, USD: 999, EUR: 999, GBP: 899, JPY: 148000, KRW: 1350000,
-    AUD: 1499, NZD: 1699, CAD: 1299, SGD: 1299, HKD: 7800, TWD: 31900,
-    CHF: 899, SEK: 10490, NOK: 10490, DKK: 7490, PLN: 3999, CZK: 22990,
-    HUF: 359990, ZAR: 18999, AED: 3699, SAR: 3749, BRL: 4999, MXN: 17999,
-    THB: 35900, MYR: 4699, IDR: 15999000, PHP: 55990, VND: 24990000, TRY: 42999
-  };
+  /* Controls change `settings` at once; a failed save reloads what is stored. */
+  const save = UI.saver($('saveStatus'), {
+    onError: async () => {
+      try { settings = await A.loadSettings(); } catch (error) { /* keep what is shown */ }
+      render();
+    },
+  });
+  const currency = () => settings.currency || UI.suggestedCurrency();
 
-  const DEMO_PRICE = { INR: 4999, USD: 59, EUR: 55, GBP: 49, JPY: 8900, ZAR: 1099, AUD: 89, CAD: 79 };
-
-  let settings = null;
-  const status = UI.createSaveStatus(els.saveStatus);
-  const save = UI.createSaver(status);
-  const isWelcome = /[?&]welcome\b/.test(location.search);
-
-  function displayCurrency() {
-    return settings.currency || UI.suggestedCurrency() || "";
+  function change(patch, delay = 0) {
+    Object.assign(settings, patch);
+    render();
+    return save(patch, delay);
   }
 
-  function samplePrice() {
-    return SAMPLE_PRICE[displayCurrency()] || 999;
+  /* ---------- example prices in the chosen currency ---------- */
+
+  const RUPEE_EXAMPLES = { small: 299, plain: 4999, large: 24999, strict: 999, phone: 24999 };
+
+  /* A mid-range phone where a straight conversion from rupees would look odd. */
+  const PHONE = { USD: 499, EUR: 499, GBP: 449, CAD: 649, AUD: 799, NZD: 849, SGD: 699, HKD: 3999, JPY: 69800, KRW: 699000, AED: 1899, SAR: 1899, ZAR: 8999, CHF: 499 };
+
+  function example(kind) {
+    const rupees = RUPEE_EXAMPLES[kind];
+    const code = currency();
+    if (code === 'INR') return rupees;
+    if (kind === 'phone' && PHONE[code]) return PHONE[code];
+    const value = A.convert(rupees, 'INR', code, A.FALLBACK_RATES);
+    if (!value) return rupees;
+    const step = 10 ** (Math.floor(Math.log10(value)) - 1);
+    const round = Math.ceil(value / step) * step;
+    return round >= 100 ? round - 1 : Math.round((round - 0.01) * 100) / 100;
   }
 
-  function demoPrice() {
-    return DEMO_PRICE[displayCurrency()] || Math.max(5, Math.round(samplePrice() / 16));
+  /* The examples answer card.js the way the engine does on shops. */
+  const exampleInfo = new WeakMap();
+  const enginePriceInfo = A.priceInfo;
+  A.priceInfo = (el) => exampleInfo.get(el) || (enginePriceInfo ? enginePriceInfo(el) : null);
+
+  /* Sets the same attributes the engine sets on a shop's price. */
+  function drawExample(el, amount, { over = false } = {}) {
+    const shown = settings.strictPriceMode ? A.roundUpPrice(amount) : amount;
+    let price = el.firstElementChild;
+    if (!price) {
+      price = document.createElement('span');
+      price.className = 'example-price';
+      el.append(price);
+    }
+    price.textContent = UI.formatMoney(shown, currency());
+    const s = { ...settings, salary: settings.salary || 80000 };
+    const result = A.earnTime(shown, s);
+    price.setAttribute('data-affordable', settings.percentageMode ? result.percent : result.label);
+    if (settings.colourCodePrices) price.setAttribute('data-affordable-tier', String(result.tier));
+    else price.removeAttribute('data-affordable-tier');
+    price.toggleAttribute('data-affordable-over', over);
+    exampleInfo.set(price, {
+      amount: shown, upper: null, currency: currency(), time: result, settings: { ...s, currency: currency() },
+      original: shown !== amount ? UI.formatMoney(amount, currency()) : null,
+      over: over && settings.budget != null ? shown - settings.budget : null,
+    });
   }
 
-  /* ---------- currency selects ---------- */
+  /* ---------- currency picker ---------- */
 
-  function fillCurrencySelect(select) {
-    select.innerHTML = "";
-    const auto = document.createElement("option");
-    auto.value = "";
-    auto.textContent = "Same as the shop";
-    select.appendChild(auto);
-
+  function fillCurrencies() {
     const suggested = UI.suggestedCurrency();
-    const codes = UI.COMMON_CURRENCIES.slice();
-    if (suggested && !codes.includes(suggested)) codes.unshift(suggested);
-
-    for (const code of codes) {
-      const opt = document.createElement("option");
-      opt.value = code;
-      opt.textContent = code === suggested
-        ? `${UI.currencyName(code)} — suggested`
-        : UI.currencyName(code);
-      select.appendChild(opt);
+    const codes = UI.currencyCodes();
+    for (const select of all('select[data-setting="currency"]')) {
+      select.textContent = '';
+      const top = document.createElement('optgroup');
+      top.label = 'Suggested for your region';
+      const rest = document.createElement('optgroup');
+      rest.label = 'All currencies';
+      for (const code of codes) {
+        const option = new Option(`${UI.currencyName(code)} (${code})`, code);
+        (code === suggested ? top : rest).append(option);
+      }
+      select.append(top, rest);
     }
   }
+
+  /* ---------- fields bound to settings ---------- */
+
+  const amountFields = all('input[data-setting="salary"], input[data-setting="budget"]').map((input) => {
+    const key = input.dataset.setting;
+    const field = UI.amountField(input, {
+      currency,
+      onValue(value) {
+        const patch = { [key]: value };
+        if (key === 'salary' && !settings.currency) patch.currency = currency();
+        if (key === 'salary' && isWelcome) $('welcomeSalaryError').hidden = true;
+        change(patch, 400);
+      },
+    });
+    return { key, field };
+  });
+
+  const tryPrice = UI.amountField($('tryPrice'), { currency, onValue: () => renderWorktime() });
+
+  const LIMITS = {
+    workDays: { min: 1, max: 31, whole: true, message: 'Work days must be a whole number from 1 to 31.' },
+    workHours: { min: 1, max: 24, whole: false, message: 'Hours a day must be from 1 to 24.' },
+  };
+
+  for (const input of all('input[type="number"][data-setting]')) {
+    const key = input.dataset.setting;
+    const limit = LIMITS[key];
+    input.addEventListener('input', () => {
+      const n = Number(input.value);
+      const ok = input.value !== '' && Number.isFinite(n) && n >= limit.min && n <= limit.max && (!limit.whole || Number.isInteger(n));
+      input.classList.toggle('is-invalid', !ok);
+      input.setAttribute('aria-invalid', String(!ok));
+      const error = $('hoursError');
+      if (!isWelcome) {
+        error.hidden = ok;
+        error.textContent = ok ? '' : limit.message;
+      }
+      if (ok) change({ [key]: n }, 400);
+    });
+    input.addEventListener('blur', () => {
+      if (input.classList.contains('is-invalid')) return;
+      input.value = String(settings[key]);
+    });
+  }
+
+  for (const select of all('select[data-setting="currency"]')) {
+    select.addEventListener('change', () => {
+      change({ currency: select.value });
+      for (const { field } of amountFields) field.regroup();
+      tryPrice.regroup();
+      render();
+    });
+  }
+
+  for (const input of all('input.switch[data-setting]')) {
+    input.addEventListener('change', () => change({ [input.dataset.setting]: input.checked }));
+  }
+  $('allSwitch').addEventListener('change', (event) => change({ disabled: !event.target.checked }));
+  for (const radio of all('input[name="showAs"]')) {
+    radio.addEventListener('change', () => change({ percentageMode: $('showShare').checked }));
+  }
+  $('budgetClear').addEventListener('click', () => {
+    $('budget').value = '';
+    change({ budget: null });
+    $('budget').focus();
+  });
 
   /* ---------- rendering ---------- */
 
-  function renderSymbols() {
-    const sym = UI.currencySymbol(displayCurrency());
-    els.salaryCur.textContent = sym;
-    els.budgetCur.textContent = sym;
-    els.welcomeCur.textContent = sym;
+  function renderFields() {
+    for (const el of all('[data-symbol]')) el.textContent = UI.currencySymbol(currency());
+    for (const { key, field } of amountFields) field.set(settings[key]);
+    for (const input of all('input[type="number"][data-setting]')) {
+      if (document.activeElement !== input && !input.classList.contains('is-invalid')) input.value = String(settings[input.dataset.setting]);
+    }
+    for (const select of all('select[data-setting="currency"]')) select.value = currency();
+    for (const input of all('input.switch[data-setting]')) input.checked = settings[input.dataset.setting];
+    $('allSwitch').checked = !settings.disabled;
+    $('showTime').checked = !settings.percentageMode;
+    $('showShare').checked = settings.percentageMode;
   }
 
-  function earnTime(amount) {
-    return Affordable.earnTime(amount, settings);
-  }
-
-  function daysOf(result) {
-    return result.minutes / (Math.max(1, settings.workHours || 8) * 60);
-  }
-
-  function renderPayExample() {
+  function renderWorktime() {
+    const draw = renderWorktime.draw || (renderWorktime.draw = UI.month($('worktimeMonth')));
+    const rate = $('worktimeRate');
+    const amount = tryPrice.value();
     if (!settings.salary) {
-      els.payExample.hidden = true;
+      draw({ workDays: settings.workDays, workHours: settings.workHours });
+      rate.textContent = `${settings.workDays} work days of ${settings.workHours} hours. Add your pay to see what each one earns.`;
       return;
     }
-    const price = samplePrice();
-    const result = earnTime(price);
-    UI.renderStrip(els.payStrip, daysOf(result), settings.workDays || 22, { maxRows: 3 });
-    const money = UI.formatAmount(price, displayCurrency());
-    els.payExampleText.innerHTML = "";
-    const strong = document.createElement("span");
-    strong.className = "num";
-    strong.textContent = result.label;
-    els.payExampleText.append(`A price of ${money} costs you `, strong, ` of work — ${result.percent} of your monthly pay.`);
-    els.payExample.hidden = false;
+    if (!amount) {
+      draw({ workDays: settings.workDays, workHours: settings.workHours });
+      const day = settings.salary / settings.workDays;
+      rate.textContent = `A day of work earns ${UI.formatMoney(Math.round(day), currency())}, an hour ${UI.formatMoney(Math.round(day / settings.workHours), currency())}.`;
+      return;
+    }
+    const { result, days } = UI.daysOf(amount, settings);
+    const over = settings.budget != null && amount > settings.budget;
+    draw({ days, workDays: settings.workDays, workHours: settings.workHours, over });
+    rate.textContent = `${UI.formatMoney(amount, currency())} takes ${result.phrase}, ${result.percent} of a month’s pay${over ? '. That is over your budget.' : '.'}`;
+    rate.classList.toggle('is-over', over);
   }
 
-  function renderDemo() {
-    const price = demoPrice();
-    const money = UI.formatAmount(price, displayCurrency());
-    els.demoPrice.textContent = money;
-    els.hoverDemo.textContent = money;
-
-    if (settings.salary) {
-      const result = earnTime(price);
-      els.demoPrice.setAttribute("data-affordable", settings.percentageMode ? result.percent : result.label);
-      els.hoverDemo.setAttribute("data-affordable", result.label);
-      if (settings.colourCodePrices) {
-        els.demoPrice.setAttribute("data-affordable-tier", String(result.tier));
-        els.hoverDemo.setAttribute("data-affordable-tier", String(result.tier));
-      } else {
-        els.demoPrice.removeAttribute("data-affordable-tier");
-        els.hoverDemo.removeAttribute("data-affordable-tier");
-      }
-    } else {
-      els.demoPrice.setAttribute("data-affordable", "6 days");
-      els.hoverDemo.setAttribute("data-affordable", "6 days");
-      if (!settings.colourCodePrices) {
-        els.demoPrice.removeAttribute("data-affordable-tier");
-        els.hoverDemo.removeAttribute("data-affordable-tier");
-      }
+  function renderLook() {
+    for (const el of all('[data-example]')) {
+      const kind = el.dataset.example;
+      if (kind === 'over') continue;
+      drawExample(el, example(kind === 'hover' ? 'plain' : kind));
     }
-
-    renderStrictDemo();
-  }
-
-  function renderStrictDemo() {
-    // A small "999-style" price and its strict round-up, in the display currency.
-    const base = demoPrice() / 5;
-    const digits = Math.max(1, Math.floor(Math.log10(base)));
-    const step = Math.pow(10, digits - 1);
-    const rounded = Math.ceil(base / step) * step;
-    const small = rounded - (rounded >= 1000 ? Math.max(1, step / 10) : step / 100);
-    const shown = settings.strictPriceMode ? rounded : small;
-    els.strictDemo.textContent = UI.formatAmount(shown, displayCurrency());
-    if (settings.strictPriceMode) {
-      els.strictDemo.title = `Original price: ${UI.formatAmount(small, displayCurrency())}`;
-    } else {
-      els.strictDemo.removeAttribute("title");
-    }
-    if (settings.salary) {
-      const result = earnTime(shown);
-      els.strictDemo.setAttribute("data-affordable", result.label);
-      if (settings.colourCodePrices) els.strictDemo.setAttribute("data-affordable-tier", String(result.tier));
-      else els.strictDemo.removeAttribute("data-affordable-tier");
-    }
+    $('hoverExample').toggleAttribute('data-affordable-hover', settings.hoverMode);
+    const original = example('strict');
+    $('strictHint').textContent = `${UI.formatMoney(original, currency())} shows as ${UI.formatMoney(A.roundUpPrice(original), currency())}, so a price just under a round number reads as what it is. Point at a rounded price to see the original.`;
   }
 
   function renderBudget() {
-    if (document.activeElement !== els.budget) {
-      els.budget.value = settings.budget == null ? "" : String(settings.budget);
-    }
-    els.budgetClear.hidden = settings.budget == null || settings.budget === "";
-
-    if (settings.budget && settings.salary) {
-      const price = Math.round(settings.budget * 1.6);
-      const result = earnTime(price);
-      els.budgetDemo.setAttribute("data-affordable", result.label);
-      if (!els.budgetDemo.hasAttribute("data-affordable-over")) {
-        els.budgetDemo.setAttribute("data-affordable-over", "");
-      }
-      els.budgetDemo.textContent = UI.formatAmount(price, displayCurrency());
-      els.budgetExampleRow.hidden = false;
-    } else {
-      els.budgetExampleRow.hidden = true;
-    }
-  }
-
-  function renderSites() {
-    els.siteList.innerHTML = "";
-    const sites = (Affordable.SITES || []).slice().sort((a, b) => a.name.localeCompare(b.name));
-    for (const s of sites) {
-      const li = document.createElement("li");
-      li.textContent = s.region ? `${s.name} · ${s.region}` : s.name;
-      els.siteList.appendChild(li);
-    }
-  }
-
-  function renderOffSites() {
-    els.offSiteList.innerHTML = "";
-    const list = settings.disabledSites || [];
-    els.offSitesEmpty.hidden = list.length > 0;
-    for (const host of list) {
-      const li = document.createElement("li");
-      const span = document.createElement("span");
-      span.className = "host num";
-      span.textContent = host;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn";
-      btn.textContent = "Turn back on";
-      btn.setAttribute("aria-label", `Turn Affordable back on for ${host}`);
-      btn.addEventListener("click", async () => {
-        const next = (settings.disabledSites || []).filter((h) => h !== host);
-        const ok = await save({ disabledSites: next }, "disabledSites", 0);
-        if (ok) {
-          settings.disabledSites = next;
-          renderOffSites();
-        }
-      });
-      li.append(span, btn);
-      els.offSiteList.appendChild(li);
-    }
-  }
-
-  function renderToggles() {
-    els.segTime.setAttribute("aria-pressed", String(!settings.percentageMode));
-    els.segPct.setAttribute("aria-pressed", String(!!settings.percentageMode));
-    els.hoverSwitch.checked = !!settings.hoverMode;
-    els.colourSwitch.checked = !!settings.colourCodePrices;
-    els.strictSwitch.checked = !!settings.strictPriceMode;
-    els.globalSwitch.checked = !!settings.disabled;
-  }
-
-  function renderPayInputs() {
-    if (document.activeElement !== els.salary) {
-      els.salary.value = settings.salary == null ? "" : String(settings.salary);
-    }
-    if (document.activeElement !== els.workDays) {
-      els.workDays.value = String(settings.workDays ?? 22);
-    }
-    if (document.activeElement !== els.workHours) {
-      els.workHours.value = String(settings.workHours ?? 8);
-    }
-    if (els.currency.value !== (settings.currency || "")) {
-      els.currency.value = settings.currency || "";
-    }
-  }
-
-  function renderAll() {
-    renderSymbols();
-    renderPayInputs();
-    renderPayExample();
-    renderDemo();
-    renderBudget();
-    renderSites();
-    renderOffSites();
-    renderToggles();
-  }
-
-  /* ---------- welcome ---------- */
-
-  function renderWelcomeResult() {
-    const n = UI.parseAmount(els.welcomeSalary.value);
-    if (!isFinite(n) || n <= 0) {
-      els.welcomeResult.hidden = true;
-      els.welcomeDone.disabled = true;
+    const budget = settings.budget;
+    $('budgetClear').hidden = budget == null;
+    const exampleBox = $('budgetExample');
+    if (budget == null) {
+      $('budgetTime').textContent = 'No budget set. Every price shows.';
+      exampleBox.hidden = true;
       return;
     }
-    const preview = Object.assign({}, settings, {
-      salary: n,
-      currency: els.welcomeCurrency.value
-    });
-    const result = Affordable.earnTime(samplePrice(), preview);
-    const days = result.minutes / (Math.max(1, (preview.workHours || 8)) * 60);
-    UI.renderStrip(els.welcomeStrip, days, preview.workDays || 22, { maxRows: 3 });
-    els.welcomePhrase.innerHTML = "";
-    const strong = document.createElement("span");
-    strong.className = "num";
-    strong.textContent = result.phrase;
-    els.welcomePhrase.append(`On ${UI.formatAmount(samplePrice(), preview.currency || UI.suggestedCurrency())}: `, strong, ".");
-    els.welcomeResult.hidden = false;
-    els.welcomeDone.disabled = false;
+    exampleBox.hidden = false;
+    const s = { ...settings, salary: settings.salary || 80000 };
+    $('budgetTime').textContent = settings.salary
+      ? `${UI.formatMoney(budget, currency())} is ${A.earnTime(budget, s).phrase}. Point at the example to see its price.`
+      : 'Point at the example to see its price.';
+    const over = Math.round(budget * 1.6);
+    drawExample(exampleBox.firstElementChild, over, { over: true });
   }
 
-  function initWelcome() {
-    document.body.classList.add("is-welcome");
-    els.welcome.hidden = false;
-    fillCurrencySelect(els.welcomeCurrency);
-    els.welcomeCurrency.value = settings.currency || UI.suggestedCurrency() || "";
-    renderSymbols();
+  function renderShops() {
+    const list = $('regionList');
+    const sites = Array.isArray(A.SITES) ? A.SITES : [];
+    const regions = new Map();
+    for (const site of sites) {
+      const region = site.region || 'Everywhere';
+      if (!regions.has(region)) regions.set(region, []);
+      regions.get(region).push(site.name);
+    }
+    let home = '';
+    try {
+      const code = new Intl.Locale((navigator.languages && navigator.languages[0]) || navigator.language).maximize().region;
+      home = new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || '';
+    } catch (error) { /* no region */ }
+    const order = [...regions.keys()].sort((a, b) => (b === home) - (a === home) || a.localeCompare(b));
+    list.textContent = '';
+    for (const region of order) {
+      const group = document.createElement('div');
+      group.className = 'region';
+      const title = document.createElement('h4');
+      title.textContent = region;
+      const names = document.createElement('ul');
+      for (const name of [...new Set(regions.get(region))].sort((a, b) => a.localeCompare(b))) {
+        const li = document.createElement('li');
+        li.textContent = name;
+        names.append(li);
+      }
+      group.append(title, names);
+      list.append(group);
+    }
+    if (!sites.length) list.textContent = 'The list of shops did not load.';
 
-    els.welcomeSalary.addEventListener("input", renderWelcomeResult);
-    els.welcomeCurrency.addEventListener("change", () => {
-      els.welcomeCur.textContent = UI.currencySymbol(els.welcomeCurrency.value);
-      renderWelcomeResult();
-    });
-    els.welcomeCur.textContent = UI.currencySymbol(els.welcomeCurrency.value);
-
-    els.welcomeDone.addEventListener("click", async () => {
-      const n = UI.parseAmount(els.welcomeSalary.value);
-      if (!isFinite(n) || n <= 0) return;
-      els.welcomeDone.disabled = true;
-      const ok = await save({ salary: n, currency: els.welcomeCurrency.value }, "welcome", 0);
-      els.welcomeDone.disabled = false;
-      if (!ok) return;
-      settings.salary = n;
-      settings.currency = els.welcomeCurrency.value;
-      closeWelcome();
-    });
-
-    els.welcomeSkip.addEventListener("click", closeWelcome);
-    els.welcomeSalary.focus();
+    const off = $('offList');
+    off.textContent = '';
+    $('offEmpty').hidden = settings.disabledSites.length > 0;
+    for (const host of settings.disabledSites) {
+      const site = typeof A.siteFor === 'function' ? A.siteFor(host) : null;
+      const li = document.createElement('li');
+      const text = document.createElement('span');
+      text.className = 'off-name';
+      const name = document.createElement('strong');
+      name.textContent = site ? site.name : UI.shortHost(host);
+      const where = document.createElement('span');
+      where.className = 'off-host';
+      where.textContent = UI.shortHost(host);
+      text.append(name, ' ', where);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'button button-small';
+      button.textContent = 'Turn back on';
+      button.setAttribute('aria-label', `Turn ${name.textContent} back on`);
+      button.addEventListener('click', () => {
+        change({ disabledSites: settings.disabledSites.filter((h) => h !== host) });
+        $('allSwitch').focus();
+      });
+      li.append(text, button);
+      off.append(li);
+    }
   }
 
-  function closeWelcome() {
-    els.welcome.hidden = true;
-    document.body.classList.remove("is-welcome");
-    renderAll();
-    els.main.scrollIntoView();
-    document.querySelector(".page-title").setAttribute("tabindex", "-1");
-    document.querySelector(".page-title").focus({ preventScroll: true });
+  function renderWelcome() {
+    const draw = renderWelcome.draw || (renderWelcome.draw = UI.month($('welcomeMonth')));
+    const phone = example('phone');
+    const money = UI.formatMoney(phone, currency());
+    const caption = $('welcomeResult');
+    caption.textContent = '';
+    if (!settings.salary) {
+      draw({ workDays: settings.workDays, workHours: settings.workHours });
+      caption.append(`Your month has ${settings.workDays} work days. Enter your pay to see how many a ${money} phone takes.`);
+      caption.dataset.state = 'empty';
+      return;
+    }
+    const { result, days } = UI.daysOf(phone, settings);
+    draw({ days, workDays: settings.workDays, workHours: settings.workHours });
+    const strong = document.createElement('strong');
+    strong.textContent = result.label;
+    caption.append(`A ${money} phone takes `, strong, ' of work.');
+    caption.dataset.state = 'result';
   }
 
-  /* ---------- events ---------- */
+  function render() {
+    renderFields();
+    if (isWelcome) {
+      renderWelcome();
+      return;
+    }
+    renderWorktime();
+    renderLook();
+    renderBudget();
+    renderShops();
+  }
 
-  function wireAmountField(el, key, validate) {
-    el.addEventListener("input", () => {
-      const raw = el.value.trim();
-      if (raw === "") {
-        save({ [key]: null }, key).then((ok) => {
-          if (ok) {
-            settings[key] = null;
-            renderAll();
-          }
-        });
+  /* ---------- first run ---------- */
+
+  function startWelcome() {
+    document.body.classList.add('is-welcome');
+    document.title = 'Welcome to Affordable';
+    $('topPage').hidden = true;
+    $('welcome').hidden = false;
+    $('welcomeMore').addEventListener('click', (event) => {
+      const more = $('welcomeHours');
+      more.hidden = !more.hidden;
+      event.target.setAttribute('aria-expanded', String(!more.hidden));
+      if (!more.hidden) more.querySelector('input').focus();
+    });
+    $('welcomeDone').addEventListener('click', async () => {
+      if (!settings.salary) {
+        $('welcomeSalaryError').hidden = false;
+        $('welcomeSalary').setAttribute('aria-invalid', 'true');
+        $('welcomeSalary').focus();
         return;
       }
-      const n = UI.parseAmount(raw);
-      if (!isFinite(n) || !validate(n)) return;
-      save({ [key]: n }, key).then((ok) => {
-        if (ok) {
-          settings[key] = n;
-          renderAll();
-        }
-      });
+      const saved = await save({ salary: settings.salary, currency: currency() });
+      if (!saved) return;
+      $('welcomeClosed').hidden = false;
+      try {
+        const tab = await chrome.tabs.getCurrent();
+        if (tab) await chrome.tabs.remove(tab.id);
+      } catch (error) {
+        window.close();
+      }
     });
+    $('welcomeSalary').focus();
   }
-
-  wireAmountField(els.salary, "salary", (n) => n > 0);
-  wireAmountField(els.workDays, "workDays", (n) => n >= 1 && n <= 31 && Number.isInteger(n));
-  wireAmountField(els.workHours, "workHours", (n) => n >= 1 && n <= 24);
-  wireAmountField(els.budget, "budget", (n) => n > 0);
-
-  els.budgetClear.addEventListener("click", async () => {
-    els.budget.value = "";
-    const ok = await save({ budget: null }, "budget", 0);
-    if (ok) {
-      settings.budget = null;
-      renderBudget();
-    }
-    els.budget.focus();
-  });
-
-  els.currency.addEventListener("change", async () => {
-    const code = els.currency.value;
-    const ok = await save({ currency: code }, "currency", 0);
-    if (ok) {
-      settings.currency = code;
-      renderAll();
-    }
-  });
-
-  function setPercentageMode(on) {
-    save({ percentageMode: on }, "percentageMode", 0).then((ok) => {
-      if (ok) settings.percentageMode = on;
-      renderToggles();
-      renderDemo();
-    });
-  }
-  els.segTime.addEventListener("click", () => setPercentageMode(false));
-  els.segPct.addEventListener("click", () => setPercentageMode(true));
-
-  function wireSwitch(el, key, after) {
-    el.addEventListener("change", () => {
-      const on = el.checked;
-      save({ [key]: on }, key, 0).then((ok) => {
-        if (ok) {
-          settings[key] = on;
-        } else {
-          el.checked = !on;
-        }
-        renderToggles();
-        if (after && ok) after();
-      });
-    });
-  }
-
-  wireSwitch(els.hoverSwitch, "hoverMode");
-  wireSwitch(els.colourSwitch, "colourCodePrices", renderDemo);
-  wireSwitch(els.strictSwitch, "strictPriceMode", renderStrictDemo);
-  wireSwitch(els.globalSwitch, "disabled");
-
-  /* ---------- init ---------- */
 
   (async () => {
-    settings = await Affordable.loadSettings();
-    fillCurrencySelect(els.currency);
-    renderAll();
-    if (isWelcome) initWelcome();
-
-    if (typeof Affordable.onSettingsChange === "function") {
-      Affordable.onSettingsChange((next) => {
-        settings = Object.assign({}, settings, next);
-        renderAll();
-        if (isWelcome && !els.welcome.hidden) renderWelcomeResult();
-      });
+    try {
+      settings = await A.loadSettings();
+    } catch (error) {
+      $('saveStatus').dataset.kind = 'error';
+      $('saveStatus').textContent = `Settings did not load: ${error.message}.`;
     }
+    fillCurrencies();
+    if (isWelcome) startWelcome();
+    else $('settings').hidden = false;
+    render();
+    A.onSettingsChange((next) => { settings = next; render(); });
   })();
 })();

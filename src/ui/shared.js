@@ -1,224 +1,332 @@
-/* Affordable — shared UI helpers for popup.html and settings.html.
-   Classic script; exposes window.AffordableUI. Depends on the engine's
-   window.Affordable being loaded first. */
-"use strict";
+/* Affordable: helpers shared by popup.html and settings.html.
+   Classic script. Needs the core scripts (globalThis.Affordable) first and
+   exposes globalThis.AffordableUI. Makes no network requests. */
+'use strict';
 
-window.AffordableUI = (() => {
-  const CHECK_SVG =
-    '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const ALERT_SVG =
-    '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.6"/><path d="M8 5v3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11" r="1" fill="currentColor"/></svg>';
+globalThis.AffordableUI = (() => {
+  const A = globalThis.Affordable;
+  const REQUEST_SHOP_URL = 'https://github.com/me-heer/affordable/issues/new';
 
-  /* Region (from the browser locale) -> ISO currency, for the suggested pick. */
+  /* ---------- locale and currency ---------- */
+
   const REGION_CURRENCY = {
-    IN: "INR", US: "USD", GB: "GBP", EU: "EUR", DE: "EUR", FR: "EUR", IT: "EUR",
-    ES: "EUR", NL: "EUR", PT: "EUR", IE: "EUR", BE: "EUR", AT: "EUR", FI: "EUR",
-    GR: "EUR", JP: "JPY", CN: "CNY", HK: "HKD", SG: "SGD", AU: "AUD", NZ: "NZD",
-    CA: "CAD", CH: "CHF", SE: "SEK", NO: "NOK", DK: "DKK", PL: "PLN", CZ: "CZK",
-    HU: "HUF", RO: "RON", TR: "TRY", RU: "RUB", UA: "UAH", ZA: "ZAR", NG: "NGN",
-    KE: "KES", EG: "EGP", MA: "MAD", AE: "AED", SA: "SAR", QA: "QAR", KW: "KWD",
-    IL: "ILS", BR: "BRL", MX: "MXN", AR: "ARS", CL: "CLP", CO: "COP", PE: "PEN",
-    PH: "PHP", ID: "IDR", MY: "MYR", TH: "THB", VN: "VND", BD: "BDT", PK: "PKR",
-    LK: "LKR", NP: "NPR", KR: "KRW", TW: "TWD"
+    IN: 'INR', US: 'USD', GB: 'GBP', IE: 'EUR', DE: 'EUR', FR: 'EUR', IT: 'EUR', ES: 'EUR',
+    NL: 'EUR', BE: 'EUR', AT: 'EUR', PT: 'EUR', FI: 'EUR', GR: 'EUR', SK: 'EUR', SI: 'EUR',
+    LT: 'EUR', LV: 'EUR', EE: 'EUR', LU: 'EUR', MT: 'EUR', CY: 'EUR', HR: 'EUR',
+    JP: 'JPY', CN: 'CNY', HK: 'HKD', TW: 'TWD', KR: 'KRW', SG: 'SGD', MY: 'MYR', ID: 'IDR',
+    TH: 'THB', VN: 'VND', PH: 'PHP', AU: 'AUD', NZ: 'NZD', CA: 'CAD', MX: 'MXN', BR: 'BRL',
+    AR: 'ARS', CL: 'CLP', CO: 'COP', PE: 'PEN', CH: 'CHF', SE: 'SEK', NO: 'NOK', DK: 'DKK',
+    IS: 'ISK', PL: 'PLN', CZ: 'CZK', HU: 'HUF', RO: 'RON', BG: 'BGN', TR: 'TRY', UA: 'UAH',
+    IL: 'ILS', AE: 'AED', SA: 'SAR', QA: 'QAR', KW: 'KWD', BH: 'BHD', OM: 'OMR', EG: 'EGP',
+    MA: 'MAD', NG: 'NGN', KE: 'KES', GH: 'GHS', ZA: 'ZAR', PK: 'PKR', BD: 'BDT', LK: 'LKR',
+    NP: 'NPR',
   };
 
-  const COMMON_CURRENCIES = [
-    "INR", "USD", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "CNY", "SGD",
-    "HKD", "NZD", "SEK", "NOK", "DKK", "ZAR", "AED", "SAR", "BRL", "MXN",
-    "KRW", "THB", "MYR", "IDR", "PHP", "VND", "TRY", "PLN", "TWD"
-  ];
+  function languages() {
+    const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+    return list.filter(Boolean);
+  }
 
   function browserRegion() {
-    const lang = (navigator.languages && navigator.languages[0]) || navigator.language || "";
-    const m = lang.match(/[-_]([A-Za-z]{2})\b/);
-    return m ? m[1].toUpperCase() : "";
+    for (const tag of languages()) {
+      try {
+        const region = new Intl.Locale(tag).maximize().region;
+        if (region) return region;
+      } catch (error) { /* ignore malformed tags */ }
+    }
+    return '';
   }
 
   function suggestedCurrency() {
-    return REGION_CURRENCY[browserRegion()] || "";
+    return REGION_CURRENCY[browserRegion()] || 'USD';
+  }
+
+  /* Indian grouping for rupees (1,00,000); the browser's own grouping otherwise. */
+  function localeFor(currency) {
+    return currency === 'INR' ? 'en-IN' : languages()[0];
+  }
+
+  function separators(locale) {
+    const parts = new Intl.NumberFormat(locale).formatToParts(12345.6);
+    return {
+      group: (parts.find((p) => p.type === 'group') || {}).value || ',',
+      decimal: (parts.find((p) => p.type === 'decimal') || {}).value || '.',
+    };
   }
 
   function currencyName(code) {
     try {
-      const name = new Intl.DisplayNames(navigator.languages || [navigator.language], { type: "currency" }).of(code);
-      return name ? `${name} (${code})` : code;
-    } catch (e) {
+      return new Intl.DisplayNames(languages(), { type: 'currency' }).of(code) || code;
+    } catch (error) {
       return code;
     }
   }
 
   function currencySymbol(code) {
-    if (!code) return "";
+    if (!code) return '';
     try {
-      const parts = new Intl.NumberFormat(navigator.languages || [navigator.language], {
-        style: "currency", currency: code, currencyDisplay: "narrowSymbol"
-      }).formatToParts(0);
-      const sym = parts.find((p) => p.type === "currency");
-      return sym ? sym.value : code;
-    } catch (e) {
+      const part = new Intl.NumberFormat(localeFor(code), { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' })
+        .formatToParts(0).find((p) => p.type === 'currency');
+      return part ? part.value : code;
+    } catch (error) {
       return code;
     }
   }
 
-  function formatAmount(value, currencyCode) {
-    const n = Number(value);
-    if (!isFinite(n)) return String(value);
+  /* Every currency the browser can name and the rates table can convert. */
+  function currencyCodes() {
+    const rated = Object.keys(A.FALLBACK_RATES || {});
+    let known = rated;
     try {
-      if (currencyCode) {
-        return new Intl.NumberFormat(navigator.languages || [navigator.language], {
-          style: "currency", currency: currencyCode, maximumFractionDigits: n % 1 ? 2 : 0
-        }).format(n);
-      }
-      return new Intl.NumberFormat(navigator.languages || [navigator.language], {
-        maximumFractionDigits: n % 1 ? 2 : 0
+      const supported = new Set(Intl.supportedValuesOf('currency'));
+      known = rated.filter((code) => supported.has(code));
+    } catch (error) { /* older browsers: use the rates table */ }
+    return known.sort((a, b) => currencyName(a).localeCompare(currencyName(b)));
+  }
+
+  function formatNumber(value, currency, fractionDigits) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '';
+    const digits = fractionDigits ?? (Number.isInteger(n) ? 0 : 2);
+    return new Intl.NumberFormat(localeFor(currency), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+  }
+
+  function formatMoney(value, currency) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '';
+    if (!currency) return formatNumber(n, currency);
+    try {
+      return new Intl.NumberFormat(localeFor(currency), {
+        style: 'currency', currency, currencyDisplay: 'narrowSymbol',
+        minimumFractionDigits: 0, maximumFractionDigits: Number.isInteger(n) || n >= 1000 ? 0 : 2,
       }).format(n);
-    } catch (e) {
-      return String(n);
+    } catch (error) {
+      return formatNumber(n, currency);
     }
   }
 
-  /* Parse a money field: strips grouping, spaces and currency symbols. */
-  function parseAmount(raw) {
-    if (raw == null) return NaN;
-    const cleaned = String(raw).replace(/[^0-9.,-]/g, "").replace(/,(?=\d{3}\b)/g, "").replace(",", ".");
-    if (cleaned === "" || cleaned === "-") return NaN;
-    return Number(cleaned);
+  /* ---------- amount fields: grouped as you type ---------- */
+
+  function parseAmount(text, currency) {
+    const { decimal } = separators(localeFor(currency));
+    let out = '';
+    let seenDecimal = false;
+    for (const ch of String(text ?? '')) {
+      if (ch >= '0' && ch <= '9') out += ch;
+      else if (ch === decimal && !seenDecimal) { out += '.'; seenDecimal = true; }
+    }
+    if (!out || out === '.') return null;
+    const n = Number(out);
+    return Number.isFinite(n) ? n : null;
   }
 
-  /* ----- save status pill ----- */
-  function createSaveStatus(el) {
-    let hideTimer = null;
-    return {
-      saving() {
-        clearTimeout(hideTimer);
-        el.classList.add("show");
-        el.classList.remove("error");
-        el.innerHTML = "Saving…";
-      },
-      saved() {
-        clearTimeout(hideTimer);
-        el.classList.add("show");
-        el.classList.remove("error");
-        el.innerHTML = CHECK_SVG + "<span>Saved</span>";
-        hideTimer = setTimeout(() => el.classList.remove("show"), 1800);
-      },
-      error(message) {
-        clearTimeout(hideTimer);
-        el.classList.add("show");
-        el.classList.add("error");
-        el.innerHTML = ALERT_SVG + "<span></span>";
-        el.lastElementChild.textContent = message || "Couldn’t save. Try again.";
+  /* Regroups the field on every keystroke and keeps the caret after the same digit. */
+  function amountField(input, { currency, onValue, decimals = 2 }) {
+    const reformat = () => {
+      const code = currency();
+      const { decimal } = separators(localeFor(code));
+      const raw = input.value;
+      const caret = input.selectionStart ?? raw.length;
+      const isKept = (ch) => (ch >= '0' && ch <= '9') || ch === decimal;
+      let before = 0;
+      for (let i = 0; i < caret; i++) if (isKept(raw[i])) before++;
+
+      let whole = '';
+      let fraction = null;
+      for (const ch of raw) {
+        if (ch >= '0' && ch <= '9') {
+          if (fraction === null) whole += ch;
+          else if (fraction.length < decimals) fraction += ch;
+        } else if (ch === decimal && fraction === null && decimals > 0) {
+          fraction = '';
+        }
       }
+      whole = whole.replace(/^0+(?=\d)/, '');
+      let text = whole ? new Intl.NumberFormat(localeFor(code), { maximumFractionDigits: 0 }).format(Number(whole)) : '';
+      if (fraction !== null) text += (text ? '' : '0') + decimal + fraction;
+
+      if (text !== raw) {
+        input.value = text;
+        let pos = 0;
+        let seen = 0;
+        while (pos < text.length && seen < before) {
+          if (isKept(text[pos])) seen++;
+          pos++;
+        }
+        if (document.activeElement === input) input.setSelectionRange(pos, pos);
+      }
+      onValue(text ? parseAmount(text, code) : null);
+    };
+    input.addEventListener('input', reformat);
+    return {
+      set(value) {
+        if (document.activeElement === input) return;
+        input.value = value == null ? '' : formatNumber(value, currency());
+      },
+      value() {
+        return parseAmount(input.value, currency());
+      },
+      regroup() {
+        const value = parseAmount(input.value, currency());
+        input.value = value == null ? '' : formatNumber(value, currency());
+      },
     };
   }
 
-  /* Save a patch, debounced per key, reporting to a save-status pill. */
-  function createSaver(status) {
-    const timers = new Map();
-    return function save(patch, key, delay = 450) {
-      key = key || Object.keys(patch).join(",");
-      clearTimeout(timers.get(key));
+  /* ---------- saving ---------- */
+
+  /* Quiet confirmation in a status element; a plain reason when Chrome refuses. */
+  function saver(statusEl, { onError } = {}) {
+    let timer = null;
+    let hide = null;
+    let pending = {};
+    let waiters = [];
+
+    const show = (text, kind) => {
+      clearTimeout(hide);
+      statusEl.textContent = text;
+      statusEl.dataset.kind = kind;
+      if (kind === 'saved') hide = setTimeout(() => { statusEl.textContent = ''; statusEl.dataset.kind = ''; }, 2000);
+    };
+
+    const flush = async () => {
+      const patch = pending;
+      const done = waiters;
+      pending = {};
+      waiters = [];
+      try {
+        const next = await A.saveSettings(patch);
+        show('Saved', 'saved');
+        done.forEach((resolve) => resolve(next));
+      } catch (error) {
+        const message = error && error.message ? error.message.replace(/\.$/, '') : '';
+        const reason = /QUOTA_BYTES/i.test(message) ? 'Chrome’s sync storage is full'
+          : /MAX_WRITE_OPERATIONS/i.test(message) ? 'Chrome allows only so many changes a minute; wait a moment'
+          : message || 'Chrome did not say why';
+        show(`Not saved: ${reason}. Try again.`, 'error');
+        done.forEach((resolve) => resolve(null));
+        if (onError) onError(error);
+      }
+    };
+
+    /* A change typed just before the page closes still gets saved. */
+    addEventListener('pagehide', () => { if (waiters.length) { clearTimeout(timer); flush(); } });
+
+    /* Resolves with the saved settings, or null when saving failed. */
+    return function save(patch, delay = 0) {
+      Object.assign(pending, patch);
+      clearTimeout(timer);
       return new Promise((resolve) => {
-        timers.set(key, setTimeout(async () => {
-          try {
-            status && status.saving();
-            await Affordable.saveSettings(patch);
-            status && status.saved();
-            resolve(true);
-          } catch (e) {
-            status && status.error();
-            resolve(false);
-          }
-        }, delay));
+        waiters.push(resolve);
+        timer = setTimeout(flush, delay);
       });
     };
   }
 
-  /* ----- working-month strip -----
-     Renders rows of `workDays` ticks; a price fills the days it costs.
-     daysFloat can exceed a month: extra full rows are added, capped. */
-  function renderStrip(container, daysFloat, workDays, options) {
-    const maxRows = (options && options.maxRows) || 3;
-    container.innerHTML = "";
-    container.classList.add("strip");
-    container.setAttribute("aria-hidden", "true");
+  /* ---------- the working month ---------- */
 
-    const total = Math.max(0, daysFloat || 0);
-    const fullMonths = Math.floor(total / workDays);
-    const rem = total - fullMonths * workDays;
-    const shownMonths = Math.min(fullMonths, maxRows - 1);
-    const hiddenMonths = fullMonths - shownMonths;
+  function weekLength(workDays) {
+    return Math.min(7, Math.max(1, Math.round(workDays / 4.345)));
+  }
 
-    const rowCount = total === 0 ? 1 : Math.min(maxRows, fullMonths + (rem > 0.004 || fullMonths === 0 ? 1 : 0));
-    let tickIndex = 0;
-    for (let r = 0; r < rowCount; r++) {
-      const row = document.createElement("div");
-      row.className = "strip-row";
+  /* Draws the month as its work days, grouped into weeks, each day split into
+     hour slots. `days` is how many work days a price takes. */
+  function month(container) {
+    let shape = '';
+    let fills = [];
+    const grid = document.createElement('div');
+    grid.className = 'month-grid';
+    const extra = document.createElement('p');
+    extra.className = 'month-extra';
+    const tokens = document.createElement('span');
+    tokens.className = 'month-tokens';
+    const extraText = document.createElement('span');
+    extra.append(tokens, extraText);
+    container.classList.add('month');
+    container.setAttribute('aria-hidden', 'true');
+    container.append(extra, grid);
+
+    function build(workDays, workHours) {
+      const key = `${workDays}x${workHours}`;
+      if (key === shape) return;
+      shape = key;
+      grid.textContent = '';
+      fills = [];
+      const perWeek = weekLength(workDays);
+      container.style.setProperty('--hours', Math.min(12, Math.ceil(workHours)));
+      let week = null;
       for (let d = 0; d < workDays; d++) {
-        const tick = document.createElement("span");
-        tick.className = "tick";
-        tick.style.setProperty("--i", Math.min(tickIndex++, 40));
-        if (r < fullMonths) {
-          tick.classList.add("on");
-        } else if (r === fullMonths) {
-          if (d < Math.floor(rem)) tick.classList.add("on");
-          else if (d === Math.floor(rem) && rem % 1 > 0.004) {
-            tick.classList.add("part");
-            tick.style.setProperty("--p", (rem % 1).toFixed(2));
-          }
+        if (d % perWeek === 0) {
+          week = document.createElement('span');
+          week.className = 'month-week';
+          grid.append(week);
         }
-        row.appendChild(tick);
+        const day = document.createElement('span');
+        day.className = 'month-day';
+        const fill = document.createElement('i');
+        day.append(fill);
+        week.append(day);
+        week.style.setProperty('--span', week.childElementCount);
+        fills.push(fill);
       }
-      container.appendChild(row);
     }
-    return { hiddenMonths, fullMonths, rem };
+
+    return function render({ days = 0, workDays = 22, workHours = 8, over = false } = {}) {
+      workDays = Math.round(Math.min(31, Math.max(1, workDays)));
+      workHours = Math.min(24, Math.max(1, workHours));
+      build(workDays, workHours);
+      container.classList.toggle('is-over', over);
+
+      const total = Math.max(0, days || 0);
+      let months = Math.floor(total / workDays + 1e-9);
+      let rest = total - months * workDays;
+      if (months > 0 && rest < 1e-6) { months -= 1; rest = workDays; }
+
+      extra.hidden = months === 0;
+      tokens.textContent = '';
+      for (let i = 0; i < Math.min(months, 12); i++) tokens.append(document.createElement('span'));
+      extraText.textContent = months === 0 ? '' : `${months === 1 ? 'A full month' : `${months} full months`}, then`;
+
+      fills.forEach((fill, i) => fill.style.setProperty('--fill', Math.max(0, Math.min(1, rest - i)).toFixed(3)));
+    };
   }
 
-  /* Short hostname for display: strips www. */
-  function shortHost(hostname) {
-    return (hostname || "").replace(/^www\./, "");
+  function daysOf(amount, settings) {
+    const result = A.earnTime(amount, settings);
+    return { result, days: result.minutes / 60 / settings.workHours };
   }
 
-  async function getActiveTab() {
-    try {
-      if (typeof chrome === "undefined" || !chrome.tabs || !chrome.tabs.query) return null;
-      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-      return tabs && tabs[0] ? tabs[0] : null;
-    } catch (e) {
-      return null;
-    }
-  }
+  /* ---------- this tab ---------- */
 
-  /* Site situation for the popup:
-     { kind: 'no-url' | 'unsupported' | 'supported', hostname, site } */
   async function currentSite() {
-    const tab = await getActiveTab();
-    let url = null;
+    let tab = null;
     try {
-      url = tab && tab.url ? new URL(tab.url) : null;
-    } catch (e) {
-      url = null;
-    }
-    if (!url || !/^https?:$/.test(url.protocol)) return { kind: "no-url", hostname: "", site: null };
-    const hostname = url.hostname;
-    const site = typeof Affordable.siteFor === "function" ? Affordable.siteFor(hostname) : null;
-    return { kind: site ? "supported" : "unsupported", hostname, site };
+      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+      tab = tabs && tabs[0];
+    } catch (error) { /* no tabs API */ }
+    let url = null;
+    try { url = tab && tab.url ? new URL(tab.url) : null; } catch (error) { url = null; }
+    if (!url || !/^https?:$/.test(url.protocol)) return { kind: 'none', hostname: '', site: null };
+    const site = typeof A.siteFor === 'function' ? A.siteFor(url.hostname) : null;
+    return { kind: site ? 'supported' : 'unsupported', hostname: url.hostname, site };
   }
 
-  function openSettingsPage() {
-    if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.openOptionsPage) {
+  function shortHost(hostname) {
+    return String(hostname || '').replace(/^www\./, '');
+  }
+
+  function openSettings(event) {
+    if (globalThis.chrome && chrome.runtime && chrome.runtime.openOptionsPage) {
+      if (event) event.preventDefault();
       chrome.runtime.openOptionsPage();
-    } else {
-      window.open("settings.html", "_blank");
+      window.close();
     }
   }
 
   return {
-    CHECK_SVG, ALERT_SVG,
-    REGION_CURRENCY, COMMON_CURRENCIES,
-    browserRegion, suggestedCurrency, currencyName, currencySymbol,
-    formatAmount, parseAmount,
-    createSaveStatus, createSaver, renderStrip,
-    shortHost, getActiveTab, currentSite, openSettingsPage
+    REQUEST_SHOP_URL,
+    suggestedCurrency, localeFor, currencyName, currencySymbol, currencyCodes,
+    formatNumber, formatMoney, parseAmount, amountField,
+    saver, month, daysOf, currentSite, shortHost, openSettings,
   };
 })();

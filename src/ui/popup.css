@@ -1,157 +1,105 @@
-/* Affordable — popup */
+/* Affordable: popup */
 
 body {
-  width: 340px;
+  width: 360px;
+  font-size: 13.5px;
 }
 
-main {
-  display: grid;
-}
-
-section {
-  padding: 14px 16px;
-  border-top: 1px solid var(--hairline);
-}
-
-/* ---------- top bar ---------- */
-
-.topbar {
+.top {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px 10px 16px;
+  padding: 12px 16px 10px;
 }
+.top-name { font-weight: 650; font-size: 14px; }
+.top .save-status { margin-left: auto; }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-right: auto;
-}
-
-.brand img {
-  display: block;
-}
-
-.brand-name {
-  font-weight: 600;
-  font-size: 15px;
-  letter-spacing: 0.01em;
-}
-
-/* ---------- site ---------- */
+/* ---------- this shop ---------- */
 
 .site {
-  border-top: 1px solid var(--hairline);
-  display: grid;
-  gap: 10px;
+  margin: 0 8px;
+  padding: 10px 8px 8px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
-
-.site-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.site-info {
-  min-width: 0;
-}
-
+.site-row { display: flex; align-items: center; gap: 12px; }
+.site-text { flex: 1; min-width: 0; }
 .site-host {
-  font-size: 13.5px;
-  font-weight: 500;
   overflow: hidden;
+  font-size: 15px;
+  font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.site-state { color: var(--ink-2); font-size: 12.5px; }
+.site-row-all { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.site-all { flex: 1; color: var(--ink-2); font-size: 12.5px; cursor: pointer; }
+/* A status light: filled while work time shows here, hollow when switched off. */
+body[data-site="supported"]:not(.is-off) .site-state::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0;
+}
+body[data-site="supported"].is-off-here .site-state::before { background: transparent; }
+body.is-off .site-state { color: var(--red); font-weight: 550; }
 
-.site-state {
-  font-size: 12.5px;
-  color: var(--ink-3);
-  margin-top: 1px;
+/* ---------- the calculator ---------- */
+
+.calc { padding: 14px 16px 4px; }
+.calc-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.calc-field { display: grid; gap: 4px; min-width: 0; }
+.calc-label { color: var(--ink-2); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.calc-field .amount { height: 42px; align-items: center; font-size: 19px; }
+.calc-field .amount-symbol { font-size: 16px; }
+
+.calc-month {
+  --slot-h: 4px;
+  margin-top: 18px;
 }
 
-.site-extra {
-  font-size: 12.5px;
-  color: var(--ink-3);
+.calc-result { min-height: 60px; padding: 8px 0 10px; }
+.calc-time {
+  font-family: var(--num);
+  font-size: 26px;
+  font-stretch: 78%;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums lining-nums;
+  line-height: 1.15;
+  letter-spacing: -0.005em;
 }
-
-.row-label {
-  font-size: 13.5px;
-}
-
-body.paused .calc-result,
-body.paused .display {
-  opacity: 0.55;
-}
-
-/* ---------- pay ---------- */
-
-body.no-salary .pay {
-  background: var(--accent-soft);
-  box-shadow: inset 3px 0 0 var(--accent-fill);
-}
-
-body.no-salary .pay .hint {
-  color: var(--ink-2);
-}
-
-/* ---------- calculator ---------- */
-
-.calc {
-  display: grid;
-  gap: 12px;
-}
-
-.calc-result {
-  display: grid;
-  gap: 8px;
-}
-
-.calc-phrase {
-  font-size: 15px;
-  font-weight: 500;
-}
-
-.calc-phrase .num {
-  font-weight: 600;
-  font-size: 16px;
-}
-
-.calc-pct {
-  font-size: 12.5px;
-  color: var(--ink-3);
-}
-
-.calc-empty {
-  font-size: 12.5px;
-  color: var(--ink-3);
-}
-
-.calc-empty[hidden] {
-  display: none;
-}
+.calc-note { color: var(--ink-2); font-size: 12.5px; }
+.calc-result[data-state="empty"] .calc-time { color: var(--ink-2); font-size: 19px; font-weight: 600; }
+.calc-result[data-state="over"] .calc-time,
+.calc-result[data-state="over"] .calc-note { color: var(--red); }
 
 /* ---------- display ---------- */
 
 .display {
   display: grid;
-  gap: 10px;
+  margin: 6px 8px 0;
+  padding: 6px 8px;
+  border-top: 1px solid var(--line);
 }
-
-.display .row {
+.display-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-height: 36px;
 }
-
-/* ---------- footer ---------- */
+.display-label { cursor: default; }
+label.display-label { cursor: pointer; flex: 1; }
 
 .foot {
-  padding: 8px 12px 10px;
-  border-top: 1px solid var(--hairline);
-  display: flex;
-  justify-content: flex-end;
+  margin: 0 8px;
+  padding: 10px 8px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
 }
+.foot a { font-weight: 550; }
