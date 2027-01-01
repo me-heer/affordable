@@ -31,7 +31,7 @@ globalThis.Affordable ??= {};
   const PREFIX_TOKENS = [
     [/^US\s*\$\s*/i, () => 'USD'],
     [/^(?:C|CA)\s*\$\s*/i, () => 'CAD'],
-    [/^A\s*\$\s*/i, () => 'AUD'],
+    [/^AU?\s*\$\s*/i, () => 'AUD'],
     [/^S\s*\$\s*/i, () => 'SGD'],
     [/^MX\s*\$\s*/i, () => 'MXN'],
     [/^R\s*\$\s*/i, () => 'BRL'],
@@ -181,6 +181,8 @@ globalThis.Affordable ??= {};
     const bare = opts.bare === true;
 
     let s = text.replace(/\s+/g, ' ').trim();
+    // An explicit ISO code takes precedence over a regional dollar default.
+    s = s.replace(/\b(USD|CAD|AUD|NZD|SGD|HKD|MXN|TWD)\s*\$/gi, '$1 ');
     if (!s) return null;
     s = s.replace(WRAP_PREFIX, '').replace(WRAP_SUFFIX, '').trim();
     if (!s) return null;

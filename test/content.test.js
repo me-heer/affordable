@@ -56,20 +56,88 @@ test('only shop domains receive the engine', () => {
   assert.equal(Affordable.siteFor('notamazon.com'), null);
   assert.equal(Affordable.siteFor('amazon.in.example.org'), null);
   assert.equal(Affordable.siteFor('www.amazon.com.au').currencies['amazon.com.au'], 'AUD');
+  assert.equal(Affordable.siteFor('appleid.apple.com'), null);
+  assert.equal(Affordable.siteFor('store.www.apple.com'), null);
+  assert.deepEqual(Affordable.siteFor('www.apple.com').match, ['https://www.apple.com/*']);
+});
+
+test('tight prices: ellipsis, expanding grid track and a roomy control', async () => {
+  await shop('olx.in', `<div style="width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">₹ 1,65,000</div>
+    <section style="display:grid;grid-template-columns:max-content"><div><span>₹999</span></div></section>
+    <p>₹800</p>`);
+  assert.deepEqual(await page.$$eval('[data-affordable-tight]', els => els.map(el => el.textContent)), ['₹ 1,65,000', '₹999']);
+  await settings({ disabled: true });
+  assert.equal(await page.$('[data-affordable-tight]'), null);
+});
+
+test('a delayed fade reveals the selling price beside a bare list price', async () => {
+  await shop('flipkart.com', `<style>section{opacity:0;transition:opacity 40ms 70ms}section.ready{opacity:1}</style>
+    <section><div>77%</div><div style="text-decoration-line:line-through">2,999</div><div>₹699</div></section>`);
+  assert.deepEqual(await prices(), []);
+  await page.$eval('section', el => { el.className = 'ready'; });
+  await page.waitForSelector('[data-affordable]', { timeout: 1500 });
+  assert.deepEqual(await prices(), [['₹699', '5.6 hours']]);
+});
+
+test('Flipkart similar products put a percentage before the whole price row', async () => {
+  await shop('flipkart.com', `<div>73% OFF</div><div style="display:flex">
+    <div style="text-decoration-line:line-through">₹2,999</div><div>₹799</div>
+    </div><div>₹759 with Bank offer</div>`);
+  assert.deepEqual(await prices(), [['₹799', '6.4 hours']]);
+});
+
+test('Amazon colour choices contain selling prices, unlike price filters', async () => {
+  await shop('amazon.in', `<ul role="radiogroup" class="dimension-values-list"><li>
+    <span class="aok-offscreen">₹599.00 with 77 percent savings</span>
+    <span class="a-price a-text-price apex-pricetopay-value"><span aria-hidden="true">₹599.00</span></span>
+    <span class="a-price a-text-price apex-basisprice-value"><span>₹2,599.00</span></span>
+    </li></ul><div role="radiogroup"><span>₹100</span></div>`);
+  assert.deepEqual(await prices(), [['₹599.00', '4.8 hours']]);
+});
+
+test('country paths disambiguate local symbols without overriding explicit currencies', async () => {
+  for (const [host, path, text, currency] of [
+    ['apple.com', 'ca', '$150', 'CAD'], ['ikea.com', 'au/en', '$100', 'AUD'],
+    ['ikea.com', 'se/sv', '199 kr', 'SEK'], ['ikea.com', 'no/no', '199 kr', 'NOK'],
+    ['amazon.com', 'dp', '<span>INR</span><span>10,323.</span><span>42</span>', 'INR'],
+    ['aliexpress.com', 'item', 'AU$120', 'AUD'], ['asos.com', 'us', 'USD $90', 'USD'],
+    ['lenskart.com', 'sg', 'S$50', 'SGD'],
+  ]) {
+    await shop(host, `<b>${text}</b>`);
+    await page.evaluate(path => history.pushState({}, '', '/' + path + '/'), path);
+    await settle();
+    assert.equal(await page.$eval('b', el => Affordable.priceInfo(el)?.currency), currency, host);
+  }
+});
+
+test('selling prices in the new shops exclude old prices, units and discounts', async () => {
+  for (const [host, html, amount] of [
+    ['croma.com', '<span class="new-price">₹4,490.00</span><span class="old-price">₹5,990</span><span>(Save ₹1,500, 25.04% off)</span>', 4490],
+    ['bigbasket.com', '<span>₹<!-- -->18.00</span><s>₹20</s><span>₹9/kg</span>', 18],
+    ['nike.in', '<div><input type="range"></div><div><div>₹<!-- -->1,048</div><div>₹20,000 +</div></div><h3><span>₹</span>12,236</h3><h3 style="text-decoration:line-through"><span>₹</span>15,295</h3>', 12236],
+    ['nike.com', '<div>$105</div>', 105],
+    ['zalando.co.uk', '<p><span>10% off</span></p><p><span>£94.00</span><s> £104.99</s><span>VAT included</span></p>', 94],
+    ['noon.com', `<div><span>\ue001</span><strong>139</strong></div><div data-qa="div-price-was"><span>\ue001</span> <span>199.00</span></div>
+      <span class="_oldPrice_1kjts_98">\ue001 200</span><div class="_planPrice_1mtah_113">\ue001 15.00</div>`, 139],
+  ]) {
+    await shop(host, html);
+    assert.deepEqual(await page.$$eval('[data-affordable]', els => els.map(el => Affordable.priceInfo(el).amount)), [amount], host);
+  }
 });
 
 test('listing fragments: split React text, unstruck MRP and secondary offer', async () => {
   await shop('myntra.com', `<div class="product-price"><span>
     <span class="product-discountedPrice"><!-- react-text: 399 -->Rs. <!-- /react-text --><!-- react-text: 400 -->613<!-- /react-text --></span>
     <span class="product-strike"><!-- react-text: 402 -->Rs. <!-- /react-text --><!-- react-text: 403 -->2499<!-- /react-text --></span>
-    </span><span class="product-discountPercentage">(75% OFF)</span></div>`);
+    </span><span class="product-discountPercentage">(75% OFF)</span></div>
+    <div><b>Best Price</b> <span>Rs. 430</span></div>`);
   assert.deepEqual(await prices(), [['Rs. 613', '4.9 hours']]);
   await shop('ajio.com', `<span class="price" aria-hidden="true"><strong>₹687</strong></span>
     <div class="offer-price"><span class="orginal-price">₹747</span><span> (8% off)</span></div>
     <div class="offer-div-new"><span>Offer Price:</span>&nbsp;<span><span>₹</span>481</span></div>`);
   assert.deepEqual(await prices(), [['₹687', '5.5 hours']]);
   await shop('olx.in', '<span data-aut-id="itemPrice">₹ 33,500</span><span data-aut-id="itemDate">Today</span>');
-  assert.deepEqual(await prices(), [['₹ 33,500', '1 month 12 days']]);
+  assert.deepEqual(await prices(), [['₹ 33,500', '1.5 months']]);
 });
 
 test('ignore accessibility twins, ranges, filters, list prices, savings and terms', async () => {
@@ -108,8 +176,14 @@ test('accept icon prices and product ranges only with corroborating markup', asy
   await shop('johnlewis.com', '<span data-testid="product-card-price-now">£299.00 – £399.00</span><aside>£20 – £40</aside>');
   await page.evaluate(() => chrome.storage.local.set({ rates: { rates: { GBP: 1, INR: 100 } } }));
   await settings({ currency: 'INR' });
-  assert.deepEqual(await prices(), [['£299.00 – £399.00', 'from 1 month 8 days']]);
+  assert.deepEqual(await prices(), [['£299.00 – £399.00', 'from 1.4 months']]);
   assert.equal(await page.$eval('span', el => Affordable.priceInfo(el).upper), 39900);
+  await shop('ebay.com', `<span class="s-item__price"><b>$10.00</b> to <b>$20.00</b></span>
+    <span class="itemtile-price-strikethrough">$40.00</span>
+    <aside><span class="price">$10 to $20</span></aside><div class="price-filter"><b>$20</b> to <b>$35</b></div>`);
+  assert.deepEqual(await prices(), [['$10.00 to $20.00', 'from 5 min']]);
+  await shop('aliexpress.com', '<a href="/item/product"><span>$100 – $200</span></a>');
+  assert.deepEqual(await prices(), [['$100 – $200', 'from 48 min']]);
 });
 
 test('strict rounding, route changes and settings are reversible on the original nodes', async () => {

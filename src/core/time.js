@@ -6,6 +6,10 @@ globalThis.Affordable ??= {};
     return `${count} ${unit}${count === 1 ? '' : 's'}`;
   }
 
+  function compact(value) {
+    return value < 10 ? Math.round(value * 10) / 10 : Math.round(value);
+  }
+
   function earnTime(amount, settings) {
     const salary = Number(settings?.salary);
     const value = Number(amount);
@@ -31,30 +35,32 @@ globalThis.Affordable ??= {};
         phrase = `${plural(totalMinutes, 'minute')} of work`;
       } else {
         // Round hours before comparing to the work day so 7.98 h in an 8 h day reads as 1 day.
-        const hours = Math.round((totalMinutes / 60) * 10) / 10;
+        const hours = compact(totalMinutes / 60);
         if (hours < workHours) {
           label = plural(hours, 'hour');
           phrase = `${label} of work`;
         } else {
           const days = minutes / 60 / workHours;
-          const totalDays = days < Math.min(10, workDays) ? Math.round(days * 10) / 10 : Math.round(days);
+          const totalDays = compact(days);
           if (totalDays < workDays) {
             label = plural(totalDays, 'day');
             phrase = `${label} of work`;
           } else {
             // Round to whole days before splitting so a month never has a full month of days left over.
-            const months = Math.floor(totalDays / workDays);
-            const remainingDays = totalDays % workDays;
+            const months = Math.floor(Math.round(days) / workDays);
+            const remainingDays = Math.round(days) % workDays;
+            const shortMonths = compact(days / workDays);
+            label = shortMonths < 12 ? plural(shortMonths, 'month') : plural(compact(days / workDays / 12), 'year');
             if (months >= 12) {
               const years = Math.floor(months / 12);
               const remainingMonths = months % 12;
-              label = plural(years, 'year');
-              if (remainingMonths > 0) label += ` ${plural(remainingMonths, 'month')}`;
+              phrase = plural(years, 'year');
+              if (remainingMonths > 0) phrase += ` ${plural(remainingMonths, 'month')}`;
             } else {
-              label = plural(months, 'month');
-              if (remainingDays > 0) label += ` ${plural(remainingDays, 'day')}`;
+              phrase = plural(months, 'month');
+              if (remainingDays > 0) phrase += ` ${plural(remainingDays, 'day')}`;
             }
-            phrase = `${label} of work`;
+            phrase += ' of work';
           }
         }
       }

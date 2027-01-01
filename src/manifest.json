@@ -73,10 +73,16 @@
         "https://*.decathlon.in/*",
         "https://*.lenskart.com/*",
         "https://*.asos.com/*",
-        "https://*.apple.com/*",
+        "https://www.apple.com/*",
         "https://*.purplle.com/*",
         "https://*.vijaysales.com/*",
-        "https://*.johnlewis.com/*"
+        "https://*.johnlewis.com/*",
+        "https://*.croma.com/*",
+        "https://*.bigbasket.com/*",
+        "https://*.nike.com/*",
+        "https://*.nike.in/*",
+        "https://*.zalando.co.uk/*",
+        "https://*.noon.com/*"
       ],
       "run_at": "document_start",
       "css": [

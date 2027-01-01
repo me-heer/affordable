@@ -3,17 +3,20 @@
   const site = Affordable.siteFor(location.hostname);
   if (!site) return;
   const domain = Object.keys(site.currencies).find(host => location.hostname.endsWith(host));
-  const currency = site.currencies[domain];
-  const marker = /[₹$£€¥￥円₺฿₫₱₩]|\b(?:Rs|Rp|RM|R|kr|zł|[A-Z]{3})(?![a-zA-Z])/;
+  let currency;
+  const marker = /[₹$£€¥￥円₺฿₫₱₩]|\b(?:Rs|Rp|RM|R|kr|zł|[A-Z]{3})(?=\s*(?:\d|$|\.))/;
   const ignore = 'script,style,noscript,textarea,select,option,svg,del,s,strike,[contenteditable=true],[role=slider],[role=option],[role=checkbox],.sr-only,.visually-hidden' + (site.skip ? ',' + site.skip : '');
   const exact = /(?:^|[/.#?&=_-])(?:cart|viewcart|shoppingcart|bag|basket|checkout|check-out|payments?|pay|orders?|orderhistory|orderdetails|buy-now)(?:$|[/.#?&=_-])/i;
-  const before = /(?:\b(?:save|savings|was|mrp|m\.r\.p|list price|previous price|original price|regular price|offer price|resold offers|protection plan at just|price dropped by|up to|upto|under|above|over|off|cashback(?: worth)?|emi|delivery|shipping|exchange|per \w+)|\d+\s*[x×]|\d\s*[-–—])\s*[.:]*$/i;
+  const before = /(?:\b(?:save|savings|was|mrp|m\.r\.p|list price|previous price|original price|regular price|offer price|best price|resold offers|protection plan at just|price dropped by|up to|upto|under|above|over|cashback(?: worth)?|emi|delivery|shipping|exchange|per \w+)|^off|\d+\s*[x×]|\d\s*[-–—])\s*[.:]*$/i;
   const after = /^(?:[-–—](?!\s*\d+\s*%)|\/|(?:per|each month|off on exchange|with no interest|cashback|minimum spend)\b|list price is)/i;
   const badges = new Map();
   const info = new WeakMap();
   Affordable.priceInfo = element => info.get(element) ?? null;
   const edits = new WeakMap();
   const pending = new Set();
+  const restyled = new Set();
+  const blocked = new WeakMap();
+  const checked = new Set();
   const shadows = new Set();
   let settings, rates, frame, css, removed, active;
 
@@ -22,11 +25,20 @@
     return edit && node.data === edit.value ? edit.old : node.data;
   }
 
-  function hidden(el) {
+  function isBlocked(el) {
     const style = getComputedStyle(el);
     return style.display === 'none' || style.opacity === '0' ||
       (style.visibility !== 'visible' && !el.closest('[data-affordable-over]')) ||
+      style.textDecorationLine.includes('line-through') ||
       style.clipPath.includes('inset(50%') || (style.position === 'absolute' && style.clip !== 'auto');
+  }
+
+  function hidden(el) {
+    if (!checked.has(el)) {
+      checked.add(el);
+      blocked.set(el, isBlocked(el));
+    }
+    return blocked.get(el);
   }
 
   // React often puts a comment and whitespace between a label and its amount.
@@ -40,11 +52,15 @@
   }
 
   function excluded(el) {
-    if (el.closest(ignore)) return true;
+    let invisible = false;
     for (let p = el; p; p = p.parentElement || p.getRootNode().host) {
-      if (hidden(p) || getComputedStyle(p).textDecorationLine.includes('line-through')) return true;
-      if (p.matches('[role=listbox], [role=radiogroup], label:has(input[type=checkbox])')) return true;
+      if (hidden(p)) invisible = true;
     }
+    if (invisible) return true;
+    // Amazon puts the price to pay in a colour radio group, immediately
+    // after a screen-reader summary ending in “percent savings”.
+    if (site.variantPrice && el.closest(site.variantPrice)) return false;
+    if (el.closest('[role=listbox], [role=radiogroup], label:has(input[type=checkbox])')) return true;
     for (let p = el, i = 0; p && p !== document.body && i < 3; p = p.parentElement, i++) {
       const left = adjacent(p, 'previousSibling');
       const right = adjacent(p, 'nextSibling');
@@ -76,21 +92,26 @@
     }
     text = text.replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim();
     const bare = site.bare && el.matches(site.bare);
-    const price = Affordable.parsePrice(text, { currency, bare });
+    const source = site.glyph ? text.replaceAll(site.glyph, currency) : text;
+    const price = Affordable.parsePrice(source, { currency, bare });
     if (!price || (bare && price.amount !== Number(el.dataset.price))) return null;
     // A range is usually a filter. Require explicit product-card semantics.
-    if (price.upper && !(site.range && el.matches(site.range))) return null;
+    if (price.upper && (price.upper < price.amount ||
+        el.closest('aside, label, [class*=filter i], [class*=facet i], [class*=slider i], [role=group][aria-label*=price i]') ||
+        !el.closest('article, [itemprop=price], [class*=price i], [data-testid*=price i], a[href*="/itm/"], a[href*="/item/"]'))) return null;
     return { ...price, text, nodes };
   }
 
   function findPrice(node, found) {
     let el = node.parentElement;
-    if (!el || (!marker.test(node.data) && !(site.bare && el.matches(site.bare))) || el.closest(ignore)) return;
+    if (!el || node.length > 120 || (!marker.test(node.data) && !(site.glyph && node.data.includes(site.glyph)) && !(site.bare && el.matches(site.bare))) || el.closest(ignore)) return;
     for (let i = 0; el && i < 4; i++, el = el.parentElement) {
       if (found.has(el) || el.childElementCount > 10) return;
       const price = readPrice(el);
       if (!price) continue;
       const next = el.nextElementSibling;
+      if (/^(?:to|[-–—])$/i.test(adjacent(el, 'nextSibling')) ||
+          /^(?:to|[-–—])$/i.test(adjacent(el, 'previousSibling'))) continue;
       if (next && (next.matches('sup, [class*=fraction i], [class*=cent i]') || price.text.includes('$')) && /^\d\d$/.test(next.textContent)) continue;
       if (price.nodes.includes(node) && !excluded(el)) found.set(el, price);
       return;
@@ -134,7 +155,7 @@
 
   function restore(el) {
     restoreText(el);
-    for (const attr of ['data-affordable', 'data-affordable-tier', 'data-affordable-over']) el.removeAttribute(attr);
+    for (const attr of ['data-affordable', 'data-affordable-tier', 'data-affordable-over', 'data-affordable-tight']) el.removeAttribute(attr);
     info.delete(el);
     badges.delete(el);
   }
@@ -181,9 +202,15 @@
 
   function flush() {
     frame = null;
+    currency = site.countries?.[location.pathname.split(/[/-]/)[1]] || site.currencies[domain];
     const found = new Map();
     const stale = new Set();
     if (active) {
+      // A carousel may change its transform every frame. Only revisit its
+      // contents if a previously checked ancestor now hides or reveals them.
+      for (const el of restyled) {
+        if (el.isConnected && blocked.has(el) && blocked.get(el) !== isBlocked(el)) pending.add(el.closest('[data-affordable]') || el);
+      }
       for (const root of pending) {
         if (!root.isConnected) continue;
         let p = root.parentNode;
@@ -191,14 +218,40 @@
         if (!p) scan(root, found, stale);
       }
     }
+    restyled.clear();
+    checked.clear();
     pending.clear();
     if (!active || removed) {
       for (const el of badges.keys()) if (!active || !el.isConnected) stale.add(el);
       removed = false;
     }
+    // Compare layout before and after the entire batch, never between prices.
+    // A fixed-width price can clip its own badge; an auto-sized one can push
+    // out the containing grid track several levels up.
+    const widths = new Map();
+    for (const el of found.keys()) {
+      if (el.hasAttribute('data-affordable-tight')) continue;
+      for (let p = el; p && !widths.has(p); p = p.parentElement) {
+        widths.set(p, [p.clientWidth, p.scrollWidth]);
+      }
+    }
     for (const el of stale) if (!found.has(el)) restore(el);
     for (const [el, price] of found) annotate(el, price);
     document.documentElement?.toggleAttribute('data-affordable-hover', !!active && settings.hoverMode);
+    const expanded = new Set();
+    const clipped = new Set();
+    for (const [el, [width, scroll]] of widths) {
+      if (el.clientWidth !== width) expanded.add(el);
+      if (el.scrollWidth > Math.max(el.clientWidth, scroll)) clipped.add(el);
+    }
+    for (const el of found.keys()) {
+      if (!badges.has(el)) continue;
+      for (let p = el; p; p = p.parentElement) {
+        if (!clipped.has(p) && (p === el || !expanded.has(p))) continue;
+        el.setAttribute('data-affordable-tight', '');
+        break;
+      }
+    }
     for (const root of shadows) {
       if (!active || !root.host.isConnected) {
         shadows.delete(root);
@@ -219,7 +272,22 @@
   }
 
   const observer = new MutationObserver(records => {
-    for (const { target, type, addedNodes, removedNodes } of records) {
+    if (pending.has(document.body)) {
+      removed = true;
+      return;
+    }
+    for (const record of records) {
+      const { target, type } = record;
+      if (type === 'attributes') {
+        if (blocked.has(target)) {
+          restyled.add(target);
+          // For style-only changes let Chrome finish this frame's style pass
+          // before asking for computed values on a moving carousel.
+          frame ??= requestAnimationFrame(() => pending.size ? flush() : setTimeout(flush, 0));
+        }
+        continue;
+      }
+      const { addedNodes, removedNodes } = record;
       const el = target.nodeType === Node.TEXT_NODE ? target.parentElement : target;
       if (!el || el.matches?.('script,style')) continue;
       if (el === document.documentElement || el === document) {
@@ -244,6 +312,11 @@
   function observe(root) {
     observer.observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: ['hidden', 'class', 'style'] });
   }
+
+  // The first frame after a class change can still have opacity zero.
+  document.addEventListener('transitionend', event => {
+    if (active && event.propertyName === 'opacity' && blocked.get(event.target)) queue(event.target);
+  }, true);
 
   function configure(next) {
     settings = next;

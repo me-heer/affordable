@@ -25,11 +25,13 @@ test('labels compact work time across every unit boundary', () => {
     [83.2, '10 days', '10 days of work'],
     [32, '4 days', '4 days of work'],
     [349.6, '2 months', '2 months of work'],
-    [392, '2 months 5 days', '2 months 5 days of work'],
-    [2041.6, '11 months 13 days', '11 months 13 days of work'],
+    [192, '1.1 months', '1 month 2 days of work'],
+    [392, '2.2 months', '2 months 5 days of work'],
+    [1264, '7.2 months', '7 months 4 days of work'],
+    [2041.6, '1 year', '11 months 13 days of work'],
     [2112, '1 year', '1 year of work'],
-    [2288, '1 year 1 month', '1 year 1 month of work'],
-    [2640, '1 year 3 months', '1 year 3 months of work'],
+    [2288, '1.1 years', '1 year 1 month of work'],
+    [2640, '1.3 years', '1 year 3 months of work'],
     [4224, '2 years', '2 years of work'],
   ];
   for (const [amount, label, phrase] of cases) {
@@ -42,7 +44,8 @@ test('labels compact work time across every unit boundary', () => {
 test('never leaves a whole month in the days slot or twelve in the months slot', () => {
   assert.equal(earnTime(349.6, base).label, '2 months'); // 43.7 days rounds to 44 days, not 1 month 22 days
   assert.equal(earnTime(2112, base).label, '1 year'); // 264 days is 12 months, not "12 months"
-  assert.equal(earnTime(2090.4, base).label, '11 months 19 days'); // 261.3 days stays below a year
+  assert.equal(earnTime(2090.4, base).label, '1 year');
+  assert.equal(earnTime(175, base).label, '1 month');
 });
 
 test('formats the salary percentage and tier', () => {
@@ -90,7 +93,7 @@ test('uses the configured work day and work week', () => {
   const tenHourDay = { salary: 220, workDays: 22, workHours: 10 };
   assert.equal(earnTime(7, tenHourDay).label, '7 hours');
   assert.equal(earnTime(18.5, tenHourDay).label, '1.9 days');
-  assert.equal(earnTime(184, { ...base, workDays: 21.5 }).label, '1 month 1 day');
+  assert.equal(earnTime(184, { ...base, workDays: 21.5 }).phrase, '1 month 1 day of work');
 });
 
 test('returns a neutral result when salary is missing', () => {
