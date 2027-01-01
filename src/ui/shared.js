@@ -213,14 +213,22 @@ globalThis.AffordableUI = (() => {
     addEventListener('pagehide', () => { if (waiters.length) { clearTimeout(timer); flush(); } });
 
     /* Resolves with the saved settings, or null when saving failed. */
-    return function save(patch, delay = 0) {
+    function save(patch, delay = 0) {
       Object.assign(pending, patch);
       clearTimeout(timer);
       return new Promise((resolve) => {
         waiters.push(resolve);
         timer = setTimeout(flush, delay);
       });
+    }
+    /* Drops a value still waiting to be saved, such as the 4 typed on the way to an invalid 40. */
+    save.cancel = (key) => {
+      delete pending[key];
+      if (Object.keys(pending).length) return;
+      clearTimeout(timer);
+      waiters.splice(0).forEach((resolve) => resolve(null));
     };
+    return save;
   }
 
   /* ---------- the working month ---------- */

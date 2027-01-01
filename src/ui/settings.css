@@ -156,7 +156,6 @@ label.option-label { cursor: pointer; }
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  max-width: 520px;
   padding: 6px 0;
 }
 .off-name strong { font-weight: 600; }

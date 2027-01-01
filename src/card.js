@@ -160,13 +160,14 @@
       --ink: #15243B; --ink-2: #4A596E; --paper: #FFFFFF; --slot: rgba(21, 36, 59, 0.1);
       --line: rgba(21, 36, 59, 0.12); --red: #B3211F; --fill: #15243B;
       position: fixed; top: 0; left: 0;
-      box-sizing: border-box; width: 256px; padding: 12px 14px 13px;
-      font: 400 12.5px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      box-sizing: border-box; width: 214px; padding: 10px 12px 11px;
+      font: 400 12px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       color: var(--ink); background: var(--paper);
-      border: 1px solid var(--line); border-radius: 10px;
-      box-shadow: 0 1px 2px rgba(10, 20, 35, 0.08), 0 8px 24px rgba(10, 20, 35, 0.14);
+      border: 1px solid var(--line); border-radius: 8px;
+      box-shadow: 0 1px 2px rgba(10, 20, 35, 0.08), 0 6px 18px rgba(10, 20, 35, 0.14);
       pointer-events: none; visibility: hidden; opacity: 0;
       text-align: left; letter-spacing: 0; text-transform: none; -webkit-font-smoothing: antialiased;
+      text-wrap: pretty;
     }
     .card.dark {
       --ink: #E9EEF5; --ink-2: #A7B3C4; --paper: #182233; --slot: rgba(233, 238, 245, 0.12);
@@ -174,26 +175,26 @@
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 28px rgba(0, 0, 0, 0.5);
     }
     .card.open { visibility: visible; opacity: 1; }
-    .time { font-size: 19px; font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+    .time { font-size: 16px; font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
     .share { margin-top: 1px; color: var(--ink-2); }
-    .extra { display: flex; align-items: center; gap: 6px; margin-top: 10px; color: var(--ink-2); font-size: 11.5px; }
+    .extra { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--ink-2); font-size: 11.5px; }
     .tokens { display: flex; gap: 3px; }
-    .tokens i { width: 12px; height: 5px; border-radius: 1px; background: var(--fill); }
-    .month { display: flex; gap: 6px; margin-top: 10px; }
+    .tokens i { width: 10px; height: 4px; border-radius: 1px; background: var(--fill); }
+    .month { display: flex; gap: 5px; margin-top: 8px; }
     .week { display: flex; gap: 2px; }
     .day {
-      position: relative; width: 7px; height: calc(var(--h) * 4px - 1px); overflow: hidden;
+      position: relative; width: 5px; height: calc(var(--h) * 3px - 1px); overflow: hidden;
       border-radius: 1.5px; background: var(--slot);
     }
     .day b {
       position: absolute; top: 0; left: 0; right: 0; height: calc(var(--f) * 100%);
-      background: repeating-linear-gradient(to bottom, var(--fill) 0 3px, transparent 0 4px);
+      background: repeating-linear-gradient(to bottom, var(--fill) 0 2px, transparent 0 3px);
       transform-origin: top;
     }
     .card.over { --fill: var(--red); }
     .card.over .tokens i { background: var(--red); }
     .card.over .time { color: var(--red); }
-    .lines { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); display: grid; gap: 3px; }
+    .lines { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); display: grid; gap: 3px; }
     .lines:empty { display: none; }
     .lines p { margin: 0; }
     .lines .warn { color: var(--red); font-weight: 600; }
@@ -254,7 +255,7 @@
         week.append(day);
         ui.days.push(fill);
       }
-      const width = Math.max(3, Math.floor((228 - (Math.ceil(workDays / perWeek) - 1) * 6 - (workDays - Math.ceil(workDays / perWeek)) * 2) / workDays));
+      const width = Math.max(3, Math.floor((188 - (Math.ceil(workDays / perWeek) - 1) * 5 - (workDays - Math.ceil(workDays / perWeek)) * 2) / workDays));
       for (const fill of ui.days) fill.parentElement.style.width = `${width}px`;
     }
     let months = Math.floor(days / workDays + 1e-9);
@@ -322,7 +323,9 @@
     const currency = s.currency || info.currency;
     const days = info.time.minutes / 60 / workHours;
 
-    ui.time.textContent = info.time.label;
+    // The note beside the price is short ("7.2 months"); here there is room for the long form.
+    const words = (info.time.phrase || info.time.label).replace(/ of work$/, '');
+    ui.time.textContent = info.upper ? `From ${words}` : words;
     ui.share.textContent = `of work, ${info.time.percent} of a month’s pay`;
     drawMonth(workDays, workHours, days);
     ui.lines.textContent = '';
@@ -335,12 +338,14 @@
     card.classList.toggle('dark', isDarkBehind(price));
     card.classList.remove('open');
 
-    // Measure, then place: below the price, above it if there is no room, always inside the window.
+    // Measure, then place above the price, where it covers the product picture
+    // rather than the struck-off price, the discount or Add to cart beside and
+    // below it. Below only when there is no room above; always in the window.
     const rect = price.getBoundingClientRect();
     const width = card.offsetWidth;
     const height = card.offsetHeight;
-    let top = rect.bottom + MARGIN;
-    if (top + height > innerHeight - MARGIN) top = rect.top - MARGIN - height;
+    let top = rect.top - MARGIN - height;
+    if (top < MARGIN) top = rect.bottom + MARGIN;
     top = Math.max(MARGIN, Math.min(top, innerHeight - height - MARGIN));
     const left = Math.max(MARGIN, Math.min(rect.left, innerWidth - width - MARGIN));
     card.style.transform = '';

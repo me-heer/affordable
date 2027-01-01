@@ -31,7 +31,7 @@
     const offEverywhere = settings.disabled;
     document.body.dataset.site = site.kind;
     document.body.classList.toggle('is-off', offEverywhere);
-    document.body.classList.toggle('is-off-here', site.kind === 'supported' && settings.disabledSites.includes(site.hostname));
+    document.body.classList.toggle('is-off-here', site.kind === 'supported' && (!settings.salary || settings.disabledSites.includes(site.hostname)));
     state.textContent = '';
     siteSwitch.hidden = site.kind !== 'supported';
 
@@ -52,7 +52,10 @@
       siteSwitch.checked = !offHere && !offEverywhere;
       siteSwitch.disabled = offEverywhere;
       $('siteSwitchLabel').textContent = `Show work time on ${UI.shortHost(site.hostname)}`;
-      state.textContent = offEverywhere ? 'Off on all shops' : offHere ? 'Switched off here' : 'Showing work time';
+      state.textContent = offEverywhere ? 'Off on all shops'
+        : offHere ? 'Switched off here'
+        : !settings.salary ? 'Add your pay below to see work time here'
+        : 'Showing work time';
     }
 
     $('allSwitch').checked = !offEverywhere;

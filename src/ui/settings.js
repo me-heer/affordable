@@ -129,6 +129,10 @@
         error.textContent = ok ? '' : limit.message;
       }
       if (ok) change({ [key]: n }, 400);
+      else {
+        save.cancel(key);
+        A.loadSettings().then((stored) => { settings[key] = stored[key]; }, () => {});
+      }
     });
     input.addEventListener('blur', () => {
       if (input.classList.contains('is-invalid')) return;
@@ -227,18 +231,25 @@
   function renderShops() {
     const list = $('regionList');
     const sites = Array.isArray(A.SITES) ? A.SITES : [];
+    // Regions arrive as the shop list names them ("India", "US", "UK"); show full names.
+    const regionName = (region) => {
+      if (!/^[A-Z]{2}$/.test(region)) return region;
+      try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(region === 'UK' ? 'GB' : region) || region; } catch (error) { return region; }
+    };
     const regions = new Map();
     for (const site of sites) {
-      const region = site.region || 'Everywhere';
+      const region = regionName(site.region || 'Worldwide');
       if (!regions.has(region)) regions.set(region, []);
       regions.get(region).push(site.name);
     }
     let home = '';
     try {
       const code = new Intl.Locale((navigator.languages && navigator.languages[0]) || navigator.language).maximize().region;
-      home = new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || '';
+      home = regionName(code);
     } catch (error) { /* no region */ }
-    const order = [...regions.keys()].sort((a, b) => (b === home) - (a === home) || a.localeCompare(b));
+    // Your own region first, shops that sell everywhere last, the rest by name.
+    const rank = (region) => (region === home ? 0 : region === 'Worldwide' ? 2 : 1);
+    const order = [...regions.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
     list.textContent = '';
     for (const region of order) {
       const group = document.createElement('div');
@@ -327,6 +338,7 @@
       const more = $('welcomeHours');
       more.hidden = !more.hidden;
       event.target.setAttribute('aria-expanded', String(!more.hidden));
+      event.target.textContent = more.hidden ? 'Change work days and hours' : 'Hide work days and hours';
       if (!more.hidden) more.querySelector('input').focus();
     });
     $('welcomeDone').addEventListener('click', async () => {
