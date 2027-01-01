@@ -1,6 +1,6 @@
 {
   "name": "Affordable",
-  "description": "How long would it take me to earn the amount of money I am spending right now?",
+  "description": "See how long you work to earn each price on the shops you use, based on your take-home pay.",
   "version": "2.0.0",
   "manifest_version": 3,
   "background": {
