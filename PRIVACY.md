@@ -2,7 +2,7 @@
 
 Last updated 1 January 2027, for Affordable 2.0.
 
-Affordable shows how long you work to earn each price on the shops it supports. It does this inside your browser. We do not collect, receive or sell any of your data, and the extension has no analytics, ads or tracking.
+Affordable shows how long you work to earn each price on the shops it supports. It does this inside your browser. It saves the pay and budget you enter so it can work out that time. We never receive them, nobody sells them, and the extension has no analytics, ads or tracking.
 
 ## What Affordable stores
 
@@ -15,6 +15,10 @@ It also keeps the latest currency exchange rates on your device (`chrome.storage
 Affordable makes one kind of network request: it downloads exchange rates from [open.er-api.com](https://open.er-api.com) when the browser starts or the extension is installed, and only if its saved rates are more than a day old. The request asks for the rates and sends none of your settings or browsing. Like any web request, it shows that service your IP address and browser type.
 
 Affordable reads prices on the pages of supported shops to work out the time they take. That happens on your device. Prices, pages and the sites you visit are never sent anywhere. When you open the toolbar button, Affordable looks at the current tab's address to show whether that shop is supported. It does not keep that address unless you switch the shop off, which saves the shop's domain with your settings.
+
+## How we follow Google's rules
+
+The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.
 
 ## Removing your data
 

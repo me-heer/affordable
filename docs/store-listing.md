@@ -6,13 +6,11 @@ Text to paste into the Chrome Web Store developer dashboard. Each section names 
 
 ### Summary (short description)
 
-The store shows the `description` in `src/manifest.json`, at most 132 characters. Proposed for 2.0, 91 characters:
+The store shows the `description` in `src/manifest.json`, at most 132 characters. It reads, in 91 characters:
 
 ```text
 See how long you work to earn each price on the shops you use, based on your take-home pay.
 ```
-
-The current manifest description, "How long would it take me to earn the amount of money I am spending right now?", also fits (78 characters) if the manifest is not changed.
 
 ### Description
 
