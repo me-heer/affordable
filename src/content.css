@@ -227,35 +227,57 @@
   }
 }
 
-/* Myntra clips the entire details panel, not just the price. Keep the list
-   price and discount together and reserve a line beneath them for the note. */
-.product-price:has(.product-discountedPrice[data-affordable]:not([data-affordable-tight])) {
-  position: relative;
-  padding-bottom: 22px;
+/* Myntra and Noon clip the discount if a note shares the price row. */
+.ShoppableLooks-container:not([data-affordable-hover] *):has(.product-item-pricing [data-affordable]) {
+  /* Myntra fixes the height of this entire list, including its last row. */
+  height: auto;
+}
 
-  .product-discountedPrice::after {
-    position: absolute !important;
-    left: 0 !important;
-    bottom: 0 !important;
-    margin: 0 !important;
+.product-item-pricing, [data-qa$="product-box-price"] {
+  /* Narrow cards can truncate even the shop's own discount. Let it wrap
+     as a unit, but leave the original row alone in hover-only mode. */
+  &:not([data-affordable-hover] *):has([data-affordable]:not([data-affordable-tight])) {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
   }
 }
 
-/* Hover notes float below the price, outside the card's clipped panel. */
-@media (hover: hover) {
-  [data-affordable-hover] .product-price:has(.product-discountedPrice[data-affordable]:not([data-affordable-tight], [data-affordable-over])) {
-    padding-bottom: 0;
+.product-price:has(.product-discountedPrice), .product-item-pricing,
+[data-qa$="product-box-price"], [class*="_productLink_"] > [class*="_priceCtr_"] {
+  &:has([data-affordable]:not([data-affordable-tight])) {
+    position: relative;
+    padding-bottom: 22px;
 
-    .product-discountedPrice {
-      anchor-name: --affordable-price;
-      anchor-scope: --affordable-price;
+    [data-affordable]::after {
+      position: absolute !important;
+      left: 0 !important;
+      bottom: 0 !important;
+      margin: 0 !important;
     }
-    .product-discountedPrice::after {
-      position: fixed !important;
-      position-anchor: --affordable-price !important;
-      left: anchor(left) !important;
-      top: anchor(bottom) !important;
-      bottom: auto !important;
+  }
+
+  /* Float hover notes outside the clipped panel without growing the row. */
+  @media (hover: hover) {
+    [data-affordable-hover] &:has([data-affordable]:not([data-affordable-tight], [data-affordable-over])) {
+      padding-bottom: 0;
+      anchor-name: --affordable-row;
+      anchor-scope: --affordable-row;
+
+      [data-affordable]::after {
+        position: fixed !important;
+        position-anchor: --affordable-row !important;
+        inset: anchor(bottom) auto auto anchor(left) !important;
+      }
+
+      /* Noon puts tags or the title below the price. Anchor to the start
+         of carousel cards: the next slide can cover their right edge. */
+      &:is([data-qa$="product-box-price"], [class*="_priceCtr_"]) [data-affordable]::after {
+        inset: auto auto anchor(top) anchor(left) !important;
+      }
+      &[data-qa="plp-product-box-price"] [data-affordable]::after {
+        inset: auto anchor(right) anchor(top) auto !important;
+      }
     }
   }
 }

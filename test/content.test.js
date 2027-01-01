@@ -84,15 +84,17 @@ test('tight prices: ellipsis, expanding grid track and a roomy control', async (
 test('Myntra cards keep the full discount and time inside the clipped details', async () => {
   await shop('myntra.com', `<div style="width:190px;overflow:hidden;font:14px/15px Arial">
     <div class="product-price" style="white-space:nowrap"><span><span class="product-discountedPrice">Rs. 880</span><span class="product-strike" style="font-size:12px">Rs. 2199</span></span><span class="product-discountPercentage" style="font-size:12px">(60% OFF)</span></div>
+  </div><div style="width:145px;overflow:hidden;font:14px/15px Arial">
+    <div class="product-item-pricing" style="white-space:nowrap;overflow:hidden"><span class="product-item-selling-price">Rs. 880</span><s>Rs. 2199</s><span>(60% OFF)</span></div>
   </div>`);
-  assert.deepEqual(await prices(), [['Rs. 880', '7 hours']]);
-  assert.equal(await page.$eval('.product-price', row => {
+  assert.deepEqual(await prices(), [['Rs. 880', '7 hours'], ['Rs. 880', '7 hours']]);
+  assert.equal(await page.$$eval('.product-price, .product-item-pricing', rows => rows.every(row => {
     const card = row.parentElement.getBoundingClientRect();
     const discount = row.lastElementChild.getBoundingClientRect();
     const note = getComputedStyle(row.querySelector('[data-affordable]'), '::after');
     return discount.right <= card.right && note.content.includes('7 hours') &&
       card.bottom - discount.bottom >= parseFloat(note.height);
-  }), true);
+  })), true);
 });
 
 test('resizing restores full notes and collapses them again when necessary', async () => {
@@ -183,9 +185,17 @@ test('selling prices in the new shops exclude old prices, units and discounts', 
 });
 
 test('Noon keeps its own currency glyph but gives the card a readable original price', async () => {
-  await shop('noon.com', '<div><span>\ue001</span><strong>149</strong></div>');
+  await shop('noon.com', `<div data-qa="plp-product-box-price" style="display:flex;overflow:hidden;width:128px;white-space:nowrap">
+    <div><span>\ue001</span><strong>149</strong></div><div><s>199</s> 25% OFF</div>
+  </div><div>Over-ear</div>`);
   await settings({ strictPriceMode: true });
-  assert.deepEqual(await page.$eval('div', el => [el.textContent, Affordable.priceInfo(el).original]), ['\ue001150', 'AED 149']);
+  assert.deepEqual(await page.$eval('[data-affordable]', el => [el.textContent, Affordable.priceInfo(el).original]), ['\ue001150', 'AED 149']);
+  assert.equal(await page.$eval('[data-qa]', row => {
+    const discount = row.lastElementChild.getBoundingClientRect();
+    const note = getComputedStyle(row.firstElementChild, '::after');
+    return discount.right <= row.getBoundingClientRect().right && note.content.includes(row.firstElementChild.dataset.affordable) &&
+      row.nextElementSibling.getBoundingClientRect().top - discount.bottom >= parseFloat(note.height);
+  }), true);
 });
 
 test('listing fragments: split React text, unstruck MRP and secondary offer', async () => {

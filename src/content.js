@@ -262,9 +262,10 @@
       removed = false;
     }
     for (const el of stale) if (!found.has(el)) restore(el);
+    // Measure in the new mode: hover-only can restore the shop's own clipping.
+    document.documentElement?.toggleAttribute('data-affordable-hover', !!active && settings.hoverMode);
     const boxes = measure(found);
     for (const [el, price] of found) annotate(el, price);
-    document.documentElement?.toggleAttribute('data-affordable-hover', !!active && settings.hoverMode);
     fit(found, boxes);
     for (const root of shadows) {
       if (!active || !root.host.isConnected) {
