@@ -211,12 +211,14 @@ test('ignore accessibility twins, ranges, filters, list prices, savings and term
     <div>Free delivery over <b>₹500</b></div><div><span>₹100</span>/kg</div>
     <label>Min<span><span>₹5,051</span><input type="number"></span></label>
     <div><p><span>₹ </span><span>502</span></p><p>OFF</p></div>
+    <div><b>₹120</b> off MRP</div><div><b>₹250</b> off with a coupon</div>
+    <div><p>₹799</p><p>Off White Solid Kurta</p></div>
     <button>Get It For <b>₹1,499</b></button><div><b>₹1,699</b> with coupon</div>
     <div><span>₹7,802</span><span>with all applicable <button>Offers</button></span></div>
     <div><b>₹999</b><span>with</span><img alt="Gold"></div><div>Effective Price <b>₹899</b></div>
     <div>Cart total: <span>₹3,700</span></div><div>Subtotal <b>₹900</b></div>
     <div><b>₹1400</b><span>Payment plans available</span></div>`);
-  assert.deepEqual(await prices(), [['₹834.00', '6.7 hours'], ['₹1400', '1.4 days']]);
+  assert.deepEqual(await prices(), [['₹834.00', '6.7 hours'], ['₹799', '6.4 hours'], ['₹1400', '1.4 days']]);
 });
 
 test('strict rounding changes only the selling amount in a mixed price row', async () => {

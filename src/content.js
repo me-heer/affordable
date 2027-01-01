@@ -8,7 +8,7 @@
   const ignore = 'script,style,noscript,textarea,select,option,svg,del,s,strike,[contenteditable=true],[role=slider],[role=option],[role=checkbox],.sr-only,.visually-hidden' + (site.skip ? ',' + site.skip : '');
   const exact = /(?:^|[/.#?&=_-])(?:cart|viewcart|shoppingcart|bag|basket|checkout|check-out|payments?|pay|orders?|orderhistory|orderdetails|buy-now)(?:$|[/.#?&=_-])/i;
   const before = /(?:\b(?:save|savings|was|mrp|m\.r\.p|list price|previous price|original price|regular price|offer price|best price|get it for|resold offers|protection plan at just|price dropped by|up to|upto|under|above|over|cashback(?: worth)?|emi|delivery|shipping|exchange|per \w+|sub[ -]?total|total(?: amount)?)|^off|\d+\s*[x×]|\d\s*[-–—])\s*[.:]*$/i;
-  const after = /^(?:[-–—](?!\s*\d+\s*%)|\/|(?:per|each month|off|with(?:$| (?:no interest|(?:a )?coupon|(?:all applicable|bank)\s+offers?))|cashback|minimum spend)\b|list price is)/i;
+  const after = /^(?:[-–—](?!\s*\d+\s*%)|\/|(?:per|each month|off(?:$|\s+(?:on exchange|mrp|with))|with(?:$| (?:no interest|(?:a )?coupon|(?:all applicable|bank)\s+offers?))|cashback|minimum spend)\b|list price is)/i;
   const badges = new Map();
   const info = new WeakMap();
   Affordable.priceInfo = element => info.get(element) ?? null;
