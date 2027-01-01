@@ -227,6 +227,20 @@
   }
 }
 
+/* Myntra clips the entire details panel, not just the price. Keep the list
+   price and discount together and reserve a line beneath them for the note. */
+.product-price:has(.product-discountedPrice[data-affordable]:not([data-affordable-tight])) {
+  position: relative;
+  padding-bottom: 22px;
+
+  .product-discountedPrice::after {
+    position: absolute !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    margin: 0 !important;
+  }
+}
+
 @media (forced-colors: active) {
   [data-affordable][data-affordable][data-affordable]::after {
     border-color: CanvasText !important;

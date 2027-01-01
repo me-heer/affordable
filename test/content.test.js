@@ -74,6 +74,20 @@ test('tight prices: ellipsis, expanding grid track and a roomy control', async (
   assert.equal(await page.$('[data-affordable-tight]'), null);
 });
 
+test('Myntra cards keep the full discount and time inside the clipped details', async () => {
+  await shop('myntra.com', `<div style="width:190px;overflow:hidden;font:14px/15px Arial">
+    <div class="product-price" style="white-space:nowrap"><span><span class="product-discountedPrice">Rs. 880</span><span class="product-strike" style="font-size:12px">Rs. 2199</span></span><span class="product-discountPercentage" style="font-size:12px">(60% OFF)</span></div>
+  </div>`);
+  assert.deepEqual(await prices(), [['Rs. 880', '7 hours']]);
+  assert.equal(await page.$eval('.product-price', row => {
+    const card = row.parentElement.getBoundingClientRect();
+    const discount = row.lastElementChild.getBoundingClientRect();
+    const note = getComputedStyle(row.querySelector('[data-affordable]'), '::after');
+    return discount.right <= card.right && note.content.includes('7 hours') &&
+      card.bottom - discount.bottom >= parseFloat(note.height);
+  }), true);
+});
+
 test('resizing restores full notes and collapses them again when necessary', async () => {
   await shop('olx.in', '<div style="width:20vw;white-space:nowrap;overflow:hidden">₹750</div>');
   const original = page.viewport();
