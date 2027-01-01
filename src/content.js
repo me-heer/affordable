@@ -25,12 +25,15 @@
     return edit && node.data === edit.value ? edit.old : node.data;
   }
 
-  function isBlocked(el) {
-    const style = getComputedStyle(el);
+  function invisible(el, style) {
     return style.display === 'none' || style.opacity === '0' ||
       (style.visibility !== 'visible' && !el.closest('[data-affordable-over]')) ||
-      style.textDecorationLine.includes('line-through') ||
       style.clipPath.includes('inset(50%') || (style.position === 'absolute' && style.clip !== 'auto');
+  }
+
+  function isBlocked(el) {
+    const style = getComputedStyle(el);
+    return invisible(el, style) || style.textDecorationLine.includes('line-through');
   }
 
   function hidden(el) {
@@ -45,6 +48,7 @@
   function adjacent(el, direction) {
     for (let node = el[direction]; node; node = node[direction]) {
       if (node.nodeType === Node.COMMENT_NODE) continue;
+      if (node.nodeType === Node.ELEMENT_NODE && invisible(node, getComputedStyle(node))) continue;
       const text = node.textContent?.trim();
       if (text || node.nodeType === Node.ELEMENT_NODE) return text;
     }
@@ -358,12 +362,18 @@
 
   function observe(root) {
     observer.observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: ['hidden', 'class', 'style'] });
+    root.addEventListener('transitionend', checkReveal, true);
+    root.addEventListener('animationend', checkReveal, true);
   }
 
-  // The first frame after a class change can still have opacity zero.
-  document.addEventListener('transitionend', event => {
-    if (active && event.propertyName === 'opacity' && blocked.get(event.target)) queue(event.target);
-  }, true);
+  // A fade can start at opacity zero. Recheck only previously blocked nodes;
+  // flush scans their descendants only if the element has become visible.
+  function checkReveal(event) {
+    if (!active || !blocked.get(event.target) || event.pseudoElement) return;
+    if (event.type === 'transitionend' && event.propertyName !== 'opacity') return;
+    restyled.add(event.target);
+    frame ??= requestAnimationFrame(flush);
+  }
 
   function configure(next) {
     settings = next;

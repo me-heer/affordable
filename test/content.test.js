@@ -93,6 +93,24 @@ test('a delayed fade reveals the selling price beside a bare list price', async 
   assert.deepEqual(await prices(), [['₹699', '5.6 hours']]);
 });
 
+test('Takealot recommendation prices appear after a CSS animation', async () => {
+  await shop('takealot.com', `<style>
+    @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+    .recommendation-swiper { animation: fadeIn 50ms 100ms both paused }
+    </style><section class="recommendation-swiper"><span class="currency">R 250</span></section>`);
+  assert.deepEqual(await prices(), []);
+  await page.$eval('section', el => el.getAnimations()[0].play());
+  await page.waitForSelector('[data-affordable]', { timeout: 1500 });
+  assert.deepEqual(await prices(), [['R 250', '2 hours']]);
+});
+
+test('Vijay Sales hidden MRP labels do not exclude the selling price', async () => {
+  await shop('vijaysales.com', `<style>.d-none { display: none }</style>
+    <div><span class="product__mrp--price d-none">MRP</span><p class="product__price--price">₹13,990</p></div>
+    <div><span class="product__mrp--price">MRP</span><p>₹14,900</p></div>`);
+  assert.deepEqual(await prices(), [['₹13,990', '14 days']]);
+});
+
 test('Flipkart similar products put a percentage before the whole price row', async () => {
   await shop('flipkart.com', `<div>73% OFF</div><div style="display:flex">
     <div style="text-decoration-line:line-through">₹2,999</div><div>₹799</div>
