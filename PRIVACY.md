@@ -12,7 +12,7 @@ It also keeps the latest currency exchange rates on your device (`chrome.storage
 
 ## What leaves your device
 
-Affordable makes one kind of network request: it downloads exchange rates from [open.er-api.com](https://open.er-api.com) when the browser starts or the extension is installed, and only if its saved rates are more than a day old. The request asks for the rates and sends none of your settings or browsing. Like any web request, it shows that service your IP address and browser type.
+Affordable makes one kind of network request: it downloads exchange rates from [open.er-api.com](https://open.er-api.com) when the browser starts, or when the extension is installed or updated or Chrome updates, and only if its saved rates are more than a day old. The request asks for the rates and sends none of your settings or browsing. Like any web request, it shows that service your IP address and browser type.
 
 Affordable reads prices on the pages of supported shops to work out the time they take. That happens on your device. Prices, pages and the sites you visit are never sent anywhere. When you open the toolbar button, Affordable looks at the current tab's address to show whether that shop is supported. It does not keep that address unless you switch the shop off, which saves the shop's domain with your settings.
 
