@@ -7,7 +7,7 @@
   const marker = /[₹$£€¥￥円₺฿₫₱₩]|\b(?:Rs|Rp|RM|R|kr|zł|[A-Z]{3})(?=\s*(?:\d|$|\.))/;
   const ignore = 'script,style,noscript,textarea,select,option,svg,del,s,strike,[contenteditable=true],[role=slider],[role=option],[role=checkbox],.sr-only,.visually-hidden' + (site.skip ? ',' + site.skip : '');
   const exact = /(?:^|[/.#?&=_-])(?:cart|viewcart|shoppingcart|bag|basket|checkout|check-out|payments?|pay|orders?|orderhistory|orderdetails|buy-now)(?:$|[/.#?&=_-])/i;
-  const before = /(?:\b(?:save|savings|was|mrp|m\.r\.p|list price|previous price|original price|regular price|offer price|best price|get it for|resold offers|protection plan at just|price dropped by|up to|upto|under|above|over|cashback(?: worth)?|emi|delivery|shipping|exchange|per \w+|sub[ -]?total|total(?: amount)?)|^off|\d+\s*[x×]|\d\s*[-–—])\s*[.:]*$/i;
+  const before = /(?:\b(?:save|savings|was|mrp(?:\s*\(inclusive (?:of )?all taxes\))?|m\.r\.p|list price|previous price|original price|regular price|offer price|best price|effective price|get (?:it )?for|resold offers|protection plan at just|price dropped by|up to|upto|under|above|over|cashback(?: worth)?|emi|delivery|shipping|exchange|per \w+|sub[ -]?total|total(?: amount)?)|^off|\d+\s*[x×]|\d\s*[-–—])\s*[.:]*$/i;
   const after = /^(?:[-–—](?!\s*\d+\s*%)|\/|(?:per|each month|for (?:premium )?members?|off(?:$|\s+(?:on exchange|mrp|with))|with(?:$| (?:no interest|(?:a )?coupon|(?:all applicable|bank)\s+offers?))|cashback|minimum spend)\b|list price is)/i;
   const badges = new Map();
   const info = new WeakMap();
@@ -64,12 +64,13 @@
     // Amazon puts the price to pay in a colour radio group, immediately
     // after a screen-reader summary ending in “percent savings”.
     if (site.variantPrice && el.closest(site.variantPrice)) return false;
+    if (site.breakdown && el.closest('button[aria-expanded] + div')?.previousElementSibling.textContent.trim().startsWith(site.breakdown)) return true;
     if (el.closest('[role=listbox], [role=radiogroup], label:has(input[type=checkbox], input[type=number], input[type=range])')) return true;
     for (let p = el, i = 0; p && p !== document.body && i < 3; p = p.parentElement, i++) {
       const left = adjacent(p, 'previousSibling');
       const right = adjacent(p, 'nextSibling');
       const piece = site.perPiece && /^\/\s*piece$/i.test(right);
-      if (before.test(left) || /^effective price$/i.test(left) || (!piece && after.test(right)) ||
+      if (before.test(left) || (!piece && after.test(right)) ||
           /^(?:was|list price|previous price|mrp)\b/i.test(p.getAttribute('aria-label'))) return true;
       if (p.parentElement?.childElementCount > 5) break;
     }
@@ -300,7 +301,9 @@
     for (const el of prices.keys()) el.removeAttribute('data-affordable-tight');
     for (const [p, box] of boxes) {
       box.wider = p.clientWidth > box.width + 1;
-      box.gridChanged = box.columns && box.columns !== getComputedStyle(p).gridTemplateColumns;
+      // A shrink-to-fit grid can grow along with its price. Its ancestors
+      // still catch overflow if the expanded grid runs out of room.
+      box.gridChanged = box.columns && !box.wider && box.columns !== getComputedStyle(p).gridTemplateColumns;
       box.overflow = p.scrollWidth > Math.max(p.clientWidth, box.scroll) + 1;
       // A second line can lengthen the page or a zero-height flow wrapper.
       // Only a local box can cut it off or let it overlap the next row.

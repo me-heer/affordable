@@ -65,7 +65,10 @@ globalThis.Affordable ??= {};
   shop('Tata 1mg', 'India', { '1mg.com': 'INR' });
   shop('Apollo Pharmacy', 'India', { 'apollopharmacy.in': 'INR' });
   shop('Netmeds', 'India', { 'netmeds.com': 'INR' });
-  shop('BlueStone', 'India', { 'bluestone.com': 'INR' });
+  shop('BlueStone', 'India', { 'bluestone.com': 'INR' }, null, {
+    variantPrice: '[role=radiogroup][aria-label="Gold purity and price"] [role=radio]',
+    breakdown: 'Price Breakup',
+  });
   shop('GIVA', 'India', { 'giva.co': 'INR' });
   shop('Zara', 'India', { 'zara.com': 'INR' }, null, { path: '/in/' });
   shop('Bewakoof', 'India', { 'bewakoof.com': 'INR' });

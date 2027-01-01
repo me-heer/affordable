@@ -67,12 +67,14 @@ test('only shop domains receive the engine', () => {
 test('tight prices: ellipsis, expanding grid track and a roomy control', async () => {
   await shop('olx.in', `<div style="width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">₹ 1,65,000</div>
     <section style="display:grid;grid-template-columns:max-content"><div><span>₹999</span></div></section>
+    <div style="display:flex;width:626px"><section style="display:grid;grid-template-columns:auto auto"><div><span>₹1,199</span></div><s>₹4,990</s></section></div>
     <div style="width:320px"><div style="width:fit-content"><span>₹650</span></div></div>
     <div style="width:190px;white-space:nowrap;overflow:hidden"><span>₹300</span> <span>₹500</span></div>
     <div style="width:100px;height:20px;overflow:hidden"><span>₹400</span></div>
     <p>₹800</p>
     <div style="height:0"><div style="width:100px"><span> <span style="white-space:nowrap">₹350</span></span></div></div>`);
   assert.deepEqual(await page.$$eval('[data-affordable-tight]', els => els.map(el => el.textContent)), ['₹ 1,65,000', '₹999', '₹500', '₹400']);
+  assert.equal(await page.$eval('div > section span', el => el.dataset.affordable), '1.2 days');
   await settings({ disabled: true });
   assert.equal(await page.$('[data-affordable-tight]'), null);
 });
@@ -164,6 +166,7 @@ test('selling prices in the new shops exclude old prices, units and discounts', 
     ['snapdeal.com', '<div><span class="strike">Rs. 999</span><span>Rs. 359</span></div><div><span class="from-price-text">Rs. 115</span><span class="to-price-text">Rs. 2289</span></div>', 359],
     ['shoppersstop.com', '<div><div>₹3149</div><s>₹4499</s><p>30% Off</p></div><div><span>Get it at</span><span>₹2949</span><span>with coupon</span></div>', 3149],
     ['healthkart.com', '<span>₹3,649</span><div><span> <!-- -->₹3,540</span><span>for Premium Member</span></div>', 3649],
+    ['bluestone.com', '<div role="radiogroup" aria-label="Gold purity and price"><div role="radio" aria-checked="true"><span>18kt</span><span>₹57,906</span></div></div><button aria-expanded="true">Price Breakup</button><div><div>Gold <span>₹29,482</span></div><div>GST <span>₹1,687</span></div></div>', 57906],
     ['croma.com', '<span class="new-price">₹4,490.00</span><span class="old-price">₹5,990</span><span>(Save ₹1,500, 25.04% off)</span>', 4490],
     ['bigbasket.com', '<span>₹<!-- -->18.00</span><s>₹20</s><span>₹9/kg</span>', 18],
     ['nike.in', '<div><input type="range"></div><div><div>₹<!-- -->1,048</div><div>₹20,000 +</div></div><h3><span>₹</span>12,236</h3><h3 style="text-decoration:line-through"><span>₹</span>15,295</h3>', 12236],
@@ -221,6 +224,9 @@ test('ignore accessibility twins, ranges, filters, list prices, savings and term
     <button>Get It For <b>₹1,499</b></button><div><b>₹1,699</b> with coupon</div>
     <div><span>₹7,802</span><span>with all applicable <button>Offers</button></span></div>
     <div><b>₹999</b><span>with</span><img alt="Gold"></div><div>Effective Price <b>₹899</b></div>
+    <div><span>Effective Price:</span><b>₹7,101.00</b></div>
+    <div><div>Get for</div><div><b>₹239</b></div></div><div>on orders above ₹1200</div>
+    <div><span>MRP(Inclusive All Taxes)</span><span>₹4,990</span></div>
     <div>Cart total: <span>₹3,700</span></div><div>Subtotal <b>₹900</b></div>
     <div><b>₹1400</b><span>Payment plans available</span></div>`);
   assert.deepEqual(await prices(), [['₹834.00', '6.7 hours'], ['₹799', '6.4 hours'], ['₹1400', '1.4 days']]);
