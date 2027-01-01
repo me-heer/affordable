@@ -1,0 +1,165 @@
+/* Affordable — price badge (content stylesheet, injected into shop pages).
+ *
+ * The engine sets attributes on the shop's own price element; this sheet draws
+ * the badge from them. No elements are ever added to the page.
+ *
+ *   data-affordable="3 days"     badge text
+ *   data-affordable-tier="0..10" share of salary (only when colour coding is on)
+ *   data-affordable-over         price is over budget: hide it, say so, reveal
+ *                                on hover/focus without moving the layout
+ *   [data-affordable-hover] on an ancestor (html in practice): show the badge
+ *                                only while the price is hovered
+ *
+ * Everything is defensive: shops use !important, odd fonts, strikethrough and
+ * uppercase on prices, so every declaration is pinned with !important and the
+ * selectors double the attribute for specificity.
+ */
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("fonts/plex-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+[data-affordable] {
+  /* neutralise text-indent/word-spacing that would leak into the badge */
+  text-indent: 0 !important;
+}
+
+[data-affordable][data-affordable]::after {
+  content: attr(data-affordable) !important;
+
+  /* hard reset against shop styles on the price element */
+  font-family: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace !important;
+  font-style: normal !important;
+  font-weight: 500 !important;
+  font-stretch: normal !important;
+  font-size: clamp(11px, 0.72em, 14px) !important;
+  font-variant-numeric: tabular-nums !important;
+  font-feature-settings: normal !important;
+  line-height: 1.2 !important;
+  letter-spacing: normal !important;
+  word-spacing: normal !important;
+  text-transform: none !important;
+  text-decoration: none !important;
+  text-shadow: none !important;
+  text-indent: 0 !important;
+  white-space: nowrap !important;
+  unicode-bidi: isolate !important;
+  direction: ltr !important;
+  quotes: none !important;
+
+  /* atomic inline box: an ancestor's strikethrough cannot reach inside */
+  display: inline-flex !important;
+  align-items: center !important;
+  vertical-align: middle !important;
+
+  margin: -0.25em 0 -0.25em 0.5em !important;
+  padding: 0.22em 0.55em 0.5em !important;
+
+  /* fixed "timecard" colours: one scheme that reads on white, dark and
+     coloured pages alike, independent of the shop's or the system's theme */
+  color: #1D2822 !important;
+  background-color: #FAF9F4 !important;
+  border: 1px solid rgba(23, 32, 27, 0.24) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 1px 1px rgba(23, 32, 27, 0.07) !important;
+
+  /* the working-month strip: 22 tick marks under the text; the coloured
+     portion (--aff-fill of 22) is the tier's non-colour channel */
+  --aff-fill: 0;
+  --aff-tier: #8A8F8A;
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 2.4%, #FAF9F4 2.4% 4.5454%),
+    linear-gradient(var(--aff-tier), var(--aff-tier)),
+    linear-gradient(rgba(23, 32, 27, 0.16), rgba(23, 32, 27, 0.16)) !important;
+  background-repeat: no-repeat !important;
+  background-position: left 3px bottom 2.5px, left 3px bottom 2.5px, left 3px bottom 2.5px !important;
+  background-size:
+    calc(100% - 6px) 2.5px,
+    calc((100% - 6px) * var(--aff-fill) / 22) 2.5px,
+    calc(100% - 6px) 2.5px !important;
+
+  position: relative !important;
+  z-index: 1 !important;
+  cursor: default !important;
+}
+
+/* tier ramp: green (small share of salary) to red (a month or more).
+   The fill count rises with the tier, so the tier never relies on colour. */
+[data-affordable-tier="0"]::after  { --aff-fill: 1 !important;  --aff-tier: #2F7D33 !important; }
+[data-affordable-tier="1"]::after  { --aff-fill: 3 !important;  --aff-tier: #3E8B2C !important; }
+[data-affordable-tier="2"]::after  { --aff-fill: 5 !important;  --aff-tier: #5C9522 !important; }
+[data-affordable-tier="3"]::after  { --aff-fill: 8 !important;  --aff-tier: #7C9B18 !important; }
+[data-affordable-tier="4"]::after  { --aff-fill: 10 !important; --aff-tier: #9A9710 !important; }
+[data-affordable-tier="5"]::after  { --aff-fill: 12 !important; --aff-tier: #B2850C !important; }
+[data-affordable-tier="6"]::after  { --aff-fill: 14 !important; --aff-tier: #C26E0B !important; }
+[data-affordable-tier="7"]::after  { --aff-fill: 16 !important; --aff-tier: #C85312 !important; }
+[data-affordable-tier="8"]::after  { --aff-fill: 18 !important; --aff-tier: #CC3A17 !important; }
+[data-affordable-tier="9"]::after  { --aff-fill: 20 !important; --aff-tier: #C8231D !important; }
+[data-affordable-tier="10"]::after { --aff-fill: 22 !important; --aff-tier: #B71C1C !important; }
+
+/* ---------- over budget ---------- */
+
+/* Hide the price by visibility, not colour or size: the box keeps its exact
+   shape, so revealing it on hover or focus never shifts the layout. The badge
+   itself opts back into visibility. */
+[data-affordable-over][data-affordable-over] {
+  visibility: hidden !important;
+}
+
+[data-affordable-over][data-affordable-over]:hover,
+[data-affordable-over][data-affordable-over]:focus,
+[data-affordable-over][data-affordable-over]:focus-within,
+[data-affordable-over][data-affordable-over]:focus-visible {
+  visibility: visible !important;
+}
+
+[data-affordable-over][data-affordable-over]::after {
+  content: "Over budget · " attr(data-affordable) !important;
+  visibility: visible !important;
+  color: #B3261E !important;
+  border-color: rgba(179, 38, 30, 0.55) !important;
+  background-color: #FBF3F0 !important;
+  background-image: none !important;
+}
+
+/* ---------- hover mode ---------- */
+
+/* The badge keeps its space (visibility, not display), so toggling it never
+   moves the price or anything after it. */
+[data-affordable-hover] [data-affordable][data-affordable]::after {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  transition: opacity 140ms ease !important;
+}
+
+[data-affordable-hover] [data-affordable][data-affordable]:hover::after,
+[data-affordable-hover] [data-affordable][data-affordable]:focus::after,
+[data-affordable-hover] [data-affordable][data-affordable]:focus-within::after,
+[data-affordable-hover] [data-affordable][data-affordable]:focus-visible::after {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+/* touch screens have no hover: hover mode would hide every badge forever */
+@media (hover: none) {
+  [data-affordable-hover] [data-affordable][data-affordable]::after {
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+}
+
+/* over budget beats hover mode: the warning stays visible */
+[data-affordable-hover] [data-affordable-over][data-affordable-over]::after {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-affordable-hover] [data-affordable][data-affordable]::after {
+    transition: none !important;
+  }
+}

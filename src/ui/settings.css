@@ -1,0 +1,328 @@
+/* Affordable — settings page */
+
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -48px;
+  z-index: 10;
+  background: var(--surface);
+  color: var(--accent);
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline-strong);
+  transition: top 120ms ease;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 18px 20px 14px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+}
+
+.brand img {
+  display: block;
+}
+
+.brand-name {
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- welcome ---------- */
+
+.welcome {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 26px 20px 34px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.welcome h1 {
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+
+.welcome-lede {
+  margin-top: 10px;
+  color: var(--ink-2);
+  max-width: 56ch;
+}
+
+.welcome-grid {
+  display: grid;
+  grid-template-columns: 1fr minmax(180px, 240px);
+  gap: 14px;
+  margin-top: 22px;
+  align-items: end;
+}
+
+.amount-large input {
+  font-size: 20px;
+  padding: 11px 0;
+}
+
+.welcome-result {
+  margin-top: 24px;
+  display: grid;
+  gap: 10px;
+}
+
+.welcome-phrase {
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.welcome-phrase .num {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.privacy {
+  margin-top: 22px;
+  font-size: 13px;
+  color: var(--ink-3);
+  max-width: 56ch;
+}
+
+.welcome-actions {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---------- page ---------- */
+
+.page {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 10px 20px 64px;
+}
+
+.page-title {
+  font-size: 20px;
+  margin: 14px 0 4px;
+}
+
+section {
+  margin-top: 26px;
+}
+
+section h2 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-bottom: 12px;
+}
+
+.rows {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 13px 16px;
+  border-top: 1px solid var(--hairline);
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+.row-top {
+  align-items: flex-start;
+}
+
+.row-text {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.row-text > label,
+.row-label {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.hint {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  max-width: 46ch;
+}
+
+.row-side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+
+.amount-row {
+  width: 200px;
+}
+
+.input-narrow {
+  width: 84px;
+  text-align: right;
+}
+
+/* ---------- pay example ---------- */
+
+.pay-example {
+  padding: 14px 16px;
+  border-top: 1px solid var(--hairline);
+  display: grid;
+  gap: 9px;
+  background: var(--accent-soft);
+}
+
+.pay-example-text {
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+
+.pay-example-text .num {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ---------- demo card ---------- */
+
+.demo-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  max-width: 340px;
+}
+
+.demo-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.demo-info {
+  min-width: 0;
+}
+
+.demo-name {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.demo-price {
+  font-size: 19px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.demo-inline {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* ---------- websites ---------- */
+
+.site-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 330px;
+  justify-content: flex-end;
+}
+
+.site-list li {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  background: var(--field-bg);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+
+.off-site-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+}
+
+.off-site-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.off-site-list .host {
+  font-size: 13px;
+}
+
+.off-site-list .btn {
+  padding: 4px 10px;
+  font-size: 12.5px;
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 560px) {
+  .welcome-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .amount-row {
+    width: 100%;
+  }
+
+  .site-list {
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skip {
+    transition: none;
+  }
+}

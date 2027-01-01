@@ -1,0 +1,157 @@
+/* Affordable — popup */
+
+body {
+  width: 340px;
+}
+
+main {
+  display: grid;
+}
+
+section {
+  padding: 14px 16px;
+  border-top: 1px solid var(--hairline);
+}
+
+/* ---------- top bar ---------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-right: auto;
+}
+
+.brand img {
+  display: block;
+}
+
+.brand-name {
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+}
+
+/* ---------- site ---------- */
+
+.site {
+  border-top: 1px solid var(--hairline);
+  display: grid;
+  gap: 10px;
+}
+
+.site-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.site-info {
+  min-width: 0;
+}
+
+.site-host {
+  font-size: 13.5px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-state {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  margin-top: 1px;
+}
+
+.site-extra {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.row-label {
+  font-size: 13.5px;
+}
+
+body.paused .calc-result,
+body.paused .display {
+  opacity: 0.55;
+}
+
+/* ---------- pay ---------- */
+
+body.no-salary .pay {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent-fill);
+}
+
+body.no-salary .pay .hint {
+  color: var(--ink-2);
+}
+
+/* ---------- calculator ---------- */
+
+.calc {
+  display: grid;
+  gap: 12px;
+}
+
+.calc-result {
+  display: grid;
+  gap: 8px;
+}
+
+.calc-phrase {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.calc-phrase .num {
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.calc-pct {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.calc-empty {
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.calc-empty[hidden] {
+  display: none;
+}
+
+/* ---------- display ---------- */
+
+.display {
+  display: grid;
+  gap: 10px;
+}
+
+.display .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ---------- footer ---------- */
+
+.foot {
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  justify-content: flex-end;
+}

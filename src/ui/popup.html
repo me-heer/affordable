@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#EDF1EE" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121815" media="(prefers-color-scheme: dark)">
+  <title>Affordable</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="../images/affordable.svg" width="22" height="22" alt="">
+      <span class="brand-name">Affordable</span>
+    </div>
+    <span class="save-status" id="saveStatus" role="status" aria-live="polite"></span>
+    <button class="icon-btn" id="openSettings" aria-label="Open settings" title="Settings">
+      <svg width="17" height="17" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="8" cy="8" r="2.1" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M8 1.6v1.9M8 12.5v1.9M1.6 8h1.9M12.5 8h1.9M3.4 3.4l1.3 1.3M11.3 11.3l1.3 1.3M12.6 3.4l-1.3 1.3M4.7 11.3l-1.3 1.3"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </header>
+
+  <main>
+    <section class="site" aria-label="This site">
+      <div class="site-row">
+        <div class="site-info">
+          <p class="site-host num" id="siteHost">This page</p>
+          <p class="site-state" id="siteState"></p>
+        </div>
+        <label class="switch" id="siteSwitchWrap">
+          <input type="checkbox" id="siteSwitch">
+          <span class="track" aria-hidden="true"></span>
+          <span class="visually-hidden">Show earning time on this site</span>
+        </label>
+      </div>
+      <p class="site-extra" id="siteExtra" hidden></p>
+      <div class="site-row">
+        <span class="row-label" id="globalLabel">Pause everywhere</span>
+        <label class="switch switch-danger">
+          <input type="checkbox" id="globalSwitch" aria-labelledby="globalLabel">
+          <span class="track" aria-hidden="true"></span>
+        </label>
+      </div>
+    </section>
+
+    <section class="pay" id="paySection" aria-label="Your pay">
+      <div class="field">
+        <label for="salary">Monthly pay</label>
+        <div class="amount">
+          <span class="cur" id="salaryCur" aria-hidden="true"></span>
+          <input id="salary" class="num" type="text" inputmode="decimal" placeholder="50,000…"
+                 autocomplete="off" spellcheck="false" aria-describedby="payHint">
+        </div>
+        <p class="hint" id="payHint">Before tax, in your currency. It never leaves this browser.</p>
+      </div>
+    </section>
+
+    <section class="calc" id="calcSection" aria-label="Cost calculator">
+      <div class="field">
+        <label for="calcAmount">What does this cost?</label>
+        <div class="amount">
+          <span class="cur" id="calcCur" aria-hidden="true"></span>
+          <input id="calcAmount" class="num" type="text" inputmode="decimal" placeholder="79,900…"
+                 autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <div class="calc-result" id="calcResult" hidden>
+        <div class="strip" id="calcStrip"></div>
+        <p class="calc-phrase"><span class="num" id="calcPhrase"></span> of work</p>
+        <p class="calc-pct" id="calcPct"></p>
+      </div>
+      <p class="calc-empty" id="calcEmpty">Enter a price to see the work it costs.</p>
+    </section>
+
+    <section class="display" aria-label="Display">
+      <div class="row">
+        <span class="row-label" id="showAsLabel">Show earning time as</span>
+        <div class="segmented" role="group" aria-labelledby="showAsLabel">
+          <button type="button" id="segTime" aria-pressed="true">Time</button>
+          <button type="button" id="segPct" aria-pressed="false">Percent</button>
+        </div>
+      </div>
+      <div class="row">
+        <span class="row-label" id="hoverLabel">Only on hover</span>
+        <label class="switch">
+          <input type="checkbox" id="hoverSwitch" aria-labelledby="hoverLabel">
+          <span class="track" aria-hidden="true"></span>
+        </label>
+      </div>
+      <div class="row">
+        <span class="row-label" id="colourLabel">Colour code prices</span>
+        <label class="switch">
+          <input type="checkbox" id="colourSwitch" aria-labelledby="colourLabel">
+          <span class="track" aria-hidden="true"></span>
+        </label>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <button type="button" class="btn-quiet" id="allSettings">All settings</button>
+    </footer>
+  </main>
+
+  <script src="../core/price.js"></script>
+  <script src="../core/time.js"></script>
+  <script src="../core/settings.js"></script>
+  <script src="../core/rates.js"></script>
+  <script src="../sites.js"></script>
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

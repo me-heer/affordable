@@ -1,0 +1,511 @@
+/* Affordable — shared design tokens and components
+   Loaded by popup.html and settings.html before their page stylesheets. */
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/plex-sans-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/plex-sans-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("../fonts/plex-sans-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/plex-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/plex-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../fonts/plex-mono-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* day shift */
+  --paper: #EDF1EE;
+  --surface: #FFFFFF;
+  --ink: #15211B;
+  --ink-2: #46564C;
+  --ink-3: #6B7B71;
+  --accent: #0B7A63;
+  --accent-fill: #0E8A6F;
+  --accent-ink: #FFFFFF;
+  --accent-soft: rgba(11, 122, 99, 0.12);
+  --warn: #9A5B00;
+  --danger: #B3261E;
+  --danger-soft: rgba(179, 38, 30, 0.1);
+  --hairline: rgba(21, 33, 27, 0.14);
+  --hairline-strong: rgba(21, 33, 27, 0.28);
+  --field-bg: #FFFFFF;
+  --tick-empty: rgba(21, 33, 27, 0.13);
+  --shadow-pop: 0 1px 2px rgba(21, 33, 27, 0.06), 0 4px 16px rgba(21, 33, 27, 0.08);
+  --focus: #0B7A63;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* night shift */
+    --paper: #121815;
+    --surface: #1B231F;
+    --ink: #E6EDE8;
+    --ink-2: #A8B8AD;
+    --ink-3: #7E9084;
+    --accent: #4FD1A5;
+    --accent-fill: #4FD1A5;
+    --accent-ink: #0C1712;
+    --accent-soft: rgba(79, 209, 165, 0.14);
+    --warn: #E3A643;
+    --danger: #E4695A;
+    --danger-soft: rgba(228, 105, 90, 0.14);
+    --hairline: rgba(230, 237, 232, 0.13);
+    --hairline-strong: rgba(230, 237, 232, 0.3);
+    --field-bg: #141B17;
+    --tick-empty: rgba(230, 237, 232, 0.14);
+    --shadow-pop: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.35);
+    --focus: #4FD1A5;
+
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  margin: 0;
+}
+
+body {
+  margin: 0;
+  font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+.num,
+input[type="text"].num,
+.output {
+  font-family: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+h1, h2, h3 {
+  font-weight: 600;
+  margin: 0;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- focus ---------- */
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---------- buttons ---------- */
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.btn-primary {
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
+  color: var(--accent-ink);
+}
+
+.btn-primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent);
+  padding: 7px 10px;
+}
+
+.btn-quiet:hover {
+  background: var(--accent-soft);
+  text-decoration: none;
+}
+
+/* ---------- icon button ---------- */
+
+.icon-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.icon-btn:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+/* ---------- switch ---------- */
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-height: 28px;
+}
+
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  cursor: pointer;
+}
+
+.switch .track {
+  position: relative;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--hairline-strong);
+  transition: background-color 160ms ease;
+  pointer-events: none;
+}
+
+.switch .track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 160ms ease;
+}
+
+.switch input:checked + .track {
+  background: var(--accent-fill);
+}
+
+.switch input:checked + .track::after {
+  transform: translateX(16px);
+}
+
+.switch input:focus-visible + .track {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.switch input:disabled + .track {
+  opacity: 0.45;
+}
+
+.switch.switch-danger input:checked + .track {
+  background: var(--danger);
+}
+
+/* ---------- fields ---------- */
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field > label {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.field .hint {
+  font-size: 12.5px;
+  color: var(--ink-3);
+  max-width: 52ch;
+}
+
+.field .error-text {
+  font-size: 12.5px;
+  color: var(--danger);
+}
+
+.amount {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--field-bg);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 8px;
+  padding: 0 12px;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.amount:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.amount .cur {
+  color: var(--ink-3);
+  font-size: 14px;
+  user-select: none;
+}
+
+.amount input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  padding: 9px 0;
+  outline: none;
+  autocomplete: off;
+}
+
+.amount input::placeholder {
+  color: var(--ink-3);
+}
+
+input[type="text"],
+input[type="number"],
+select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--field-bg);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 8px;
+  padding: 8px 12px;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+select {
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%),
+    linear-gradient(135deg, var(--ink-2) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 32px;
+  cursor: pointer;
+}
+
+/* ---------- segmented control ---------- */
+
+.segmented {
+  display: inline-flex;
+  background: var(--field-bg);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.segmented button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.segmented button:hover {
+  color: var(--ink);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+
+/* ---------- working-month strip ---------- */
+
+.strip {
+  display: grid;
+  gap: 5px;
+}
+
+.strip-row {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.strip-row .tick {
+  flex: 1 1 0;
+  min-width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--tick-empty);
+  position: relative;
+  overflow: hidden;
+  transition: background-color 180ms ease;
+  transition-delay: calc(var(--i, 0) * 14ms);
+}
+
+.strip-row .tick::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent-fill);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms ease;
+  transition-delay: calc(var(--i, 0) * 14ms);
+}
+
+.strip-row .tick.on::before {
+  transform: scaleX(1);
+}
+
+.strip-row .tick.part::before {
+  transform: scaleX(var(--p, 0));
+}
+
+.strip-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip-row .tick,
+  .strip-row .tick::before {
+    transition: none;
+    transition-delay: 0ms;
+  }
+
+  .switch .track,
+  .switch .track::after,
+  .btn,
+  .icon-btn,
+  .segmented button {
+    transition: none;
+  }
+}
+
+/* ---------- save status ---------- */
+
+.save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.save-status.show {
+  opacity: 1;
+}
+
+.save-status.error {
+  color: var(--danger);
+}
+
+.save-status svg {
+  flex: 0 0 auto;
+}
