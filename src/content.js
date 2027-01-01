@@ -134,7 +134,11 @@
     const whole = number.replace(/[.,]\d{1,2}$/, '');
     const separator = whole.match(/\D/)?.[0] || (price.currency === 'INR' && whole.length === 3 ? ',' : '');
     const indian = /,\d{2},/.test(whole) || (price.currency === 'INR' && !/,\d{3},/.test(whole));
-    const formatted = amount.toLocaleString(indian ? 'en-IN' : 'en-US').replaceAll(',', separator);
+    // Group the rounded integer without initializing a locale formatter on page load.
+    let formatted = String(amount);
+    for (let i = formatted.length - 3; separator && i > 0; i -= indian ? 2 : 3) {
+      formatted = formatted.slice(0, i) + separator + formatted.slice(i);
+    }
     const replacement = formatted + number.slice(whole.length).replace(/\d/g, '0');
     // Distribute from the right so split symbols, thousands and cents stay in place.
     const digits = price.nodes.filter(node => /\d/.test(node.data));
