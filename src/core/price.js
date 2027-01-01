@@ -82,7 +82,7 @@ globalThis.Affordable ??= {};
     [SUFFIX_CODES, resolveCode],
   ];
 
-  const WRAP_PREFIX = /^(?:(?:starting\s+from|starting\s+at|sale\s+price|current\s+price|from|now|price)\b[\s:]*)+/i;
+  const WRAP_PREFIX = /^(?:(?:starting\s+from|starting\s+at|(?:sale|current|deal)\s+price|from|now|price)\b[\s:]*)+/i;
   const WRAP_SUFFIX = /(?:[\s:.]*(?:onwards|now)\b\.?)+$/i;
   const RANGE_SEPARATOR = /\s+to\s+|\s*[–—−]\s*|\s+-\s*|(?<=\d)-(?=\D)/i;
 

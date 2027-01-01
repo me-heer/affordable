@@ -59,6 +59,9 @@ test('only shop domains receive the engine', () => {
   assert.equal(Affordable.siteFor('appleid.apple.com'), null);
   assert.equal(Affordable.siteFor('store.www.apple.com'), null);
   assert.deepEqual(Affordable.siteFor('www.apple.com').match, ['https://www.apple.com/*']);
+  assert.equal(Affordable.siteFor('samsung.com').name, 'Samsung');
+  assert.equal(Affordable.siteFor(new URL('https://www.samsung.com/in/phones')).name, 'Samsung');
+  assert.equal(Affordable.siteFor(new URL('https://www.samsung.com/us/?next=/in/')), null);
 });
 
 test('tight prices: ellipsis, expanding grid track and a roomy control', async () => {
@@ -206,8 +209,28 @@ test('ignore accessibility twins, ranges, filters, list prices, savings and term
     <div>4 × <span>$47.7</span> with no interest</div><div>Save <b>$113.73</b></div>
     <div>Price dropped by <span>₹126</span></div><div>Upto <b>₹9,800</b> Off on Exchange</div>
     <div>Free delivery over <b>₹500</b></div><div><span>₹100</span>/kg</div>
+    <label>Min<span><span>₹5,051</span><input type="number"></span></label>
+    <div><p><span>₹ </span><span>502</span></p><p>OFF</p></div>
+    <button>Get It For <b>₹1,499</b></button><div><b>₹1,699</b> with coupon</div>
+    <div><span>₹7,802</span><span>with all applicable <button>Offers</button></span></div>
+    <div><b>₹999</b><span>with</span><img alt="Gold"></div><div>Effective Price <b>₹899</b></div>
+    <div>Cart total: <span>₹3,700</span></div><div>Subtotal <b>₹900</b></div>
     <div><b>₹1400</b><span>Payment plans available</span></div>`);
   assert.deepEqual(await prices(), [['₹834.00', '6.7 hours'], ['₹1400', '1.4 days']]);
+});
+
+test('strict rounding changes only the selling amount in a mixed price row', async () => {
+  const original = `<div><span class="visually-hidden">Regular price</span><del>₹3,299</del><span class="visually-hidden">Sale price</span>₹799 <span>76% off</span></div>
+    <p>₹47,999 <del>₹81,999</del><span>39<!-- -->% OFF</span></p>
+    <strong>From ₹ 8642.27/mo. or ₹179999.00</strong><p>From ₹ 8642.27/mo.</p>`;
+  await shop('libas.in', original);
+  assert.deepEqual(await page.$$eval('[data-affordable]', els => els.map(el => Affordable.priceInfo(el).amount)), [799, 47999, 179999]);
+  await settings({ strictPriceMode: true });
+  assert.deepEqual(await page.$$eval('[data-affordable]', els => els.map(el => el.textContent)), [
+    'Regular price₹3,299Sale price₹800 76% off', '₹48,000 ₹81,99939% OFF', 'From ₹ 8642.27/mo. or ₹180000.00',
+  ]);
+  await settings({ disabled: true });
+  assert.equal(await page.evaluate(() => document.body.innerHTML), original);
 });
 
 test('Walmart cents are decimals even without punctuation', async () => {

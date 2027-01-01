@@ -241,6 +241,17 @@
   }
 }
 
+/* DMart has room beside the price, but its fixed-height section lets the
+   note wrap into the tax line. */
+section.text-primaryColor > p[data-affordable] {
+  white-space: nowrap;
+}
+
+/* Netmeds gives the price one line even when the discount wraps. */
+.card-desc .price:has(.price-section .priceDisplay[data-affordable]) {
+  height: auto !important;
+}
+
 @media (forced-colors: active) {
   [data-affordable][data-affordable][data-affordable]::after {
     border-color: CanvasText !important;

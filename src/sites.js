@@ -3,7 +3,7 @@ globalThis.Affordable ??= {};
   const hosts = new Map();
   const sites = [];
   function shop(name, region, currencies, skip, hints) {
-    const match = Object.keys(currencies).map(host => `https://${hints?.exact ? '' : '*.'}${host}/*`);
+    const match = Object.keys(currencies).map(host => `https://${hints?.exact ? '' : '*.'}${host}${hints?.path || '/'}*`);
     const site = { name, region, match, currencies, skip, ...hints };
     sites.push(site);
     for (const host of Object.keys(currencies)) hosts.set(host, site);
@@ -58,12 +58,52 @@ globalThis.Affordable ??= {};
     countries: { uae: 'AED', saudi: 'SAR', egypt: 'EGP' }, glyph: '\ue001',
   });
 
+  shop('Shopsy', 'India', { 'shopsy.in': 'INR' });
+  shop('DMart', 'India', { 'dmart.in': 'INR' });
+  shop('Reliance Digital', 'India', { 'reliancedigital.in': 'INR' }, '.range-text');
+  shop('PharmEasy', 'India', { 'pharmeasy.in': 'INR' });
+  shop('Tata 1mg', 'India', { '1mg.com': 'INR' });
+  shop('Apollo Pharmacy', 'India', { 'apollopharmacy.in': 'INR' });
+  shop('Netmeds', 'India', { 'netmeds.com': 'INR' });
+  shop('BlueStone', 'India', { 'bluestone.com': 'INR' });
+  shop('GIVA', 'India', { 'giva.co': 'INR' });
+  shop('Zara', 'India', { 'zara.com': 'INR' }, null, { path: '/in/' });
+  shop('Bewakoof', 'India', { 'bewakoof.com': 'INR' });
+  shop('The Souled Store', 'India', { 'thesouledstore.com': 'INR' });
+  shop('Westside', 'India', { 'westside.com': 'INR' });
+  shop('Puma', 'India', { 'in.puma.com': 'INR' }, null, { exact: true, path: '/in/' });
+  shop('Urban Ladder', 'India', { 'urbanladder.com': 'INR' });
+  shop('boAt', 'India', { 'boat-lifestyle.com': 'INR' });
+  shop('Mamaearth', 'India', { 'mamaearth.in': 'INR' });
+  shop('Cashify', 'India', { 'cashify.in': 'INR' });
+  shop('OnePlus', 'India', { 'oneplus.in': 'INR' });
+  shop('Xiaomi', 'India', { 'mi.com': 'INR' }, null, { path: '/in/' });
+  shop('Pantaloons', 'India', { 'pantaloons.com': 'INR' });
+  shop('Poorvika', 'India', { 'poorvika.com': 'INR' }, '[class*="filter_open_price"]');
+  shop('RedTape', 'India', { 'redtape.com': 'INR' });
+  shop('Licious', 'India', { 'licious.in': 'INR' });
+  shop('Tira', 'India', { 'tirabeauty.com': 'INR' });
+  shop('Wooden Street', 'India', { 'woodenstreet.com': 'INR' });
+  shop('BIBA', 'India', { 'biba.in': 'INR' }, null, { soleMRP: '.sales:only-child' });
+  shop('SUGAR', 'India', { 'sugarcosmetics.com': 'INR' });
+  shop('The Sleep Company', 'India', { 'thesleepcompany.in': 'INR' });
+  shop('Manyavar', 'India', { 'manyavar.com': 'INR' }, null, { path: '/en-in/' });
+  shop('IndiaMART', 'India', { 'indiamart.com': 'INR' }, null, { perPiece: true });
+  shop('Samsung', 'India', { 'samsung.com': 'INR' }, null, { path: '/in/' });
+  shop('Libas', 'India', { 'libas.in': 'INR' });
+
   Affordable.SITES = sites;
-  Affordable.siteFor = hostname => {
-    let host = hostname.toLowerCase();
+  // Settings stores bare hostnames. The popup and content script also know
+  // the current path, which matters on shops limited to one country.
+  Affordable.siteFor = address => {
+    const hostname = (address.hostname ?? address).toLowerCase();
+    let host = hostname;
     while (host.includes('.')) {
       const site = hosts.get(host);
-      if (site && (!site.exact || host === hostname.toLowerCase())) return site;
+      if (site && (!site.exact || host === hostname)) {
+        if (site.path && address.pathname && !address.pathname.startsWith(site.path)) return null;
+        return site;
+      }
       host = host.slice(host.indexOf('.') + 1);
     }
     return null;

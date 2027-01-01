@@ -324,7 +324,7 @@ globalThis.AffordableUI = (() => {
     let url = null;
     try { url = tab && tab.url ? new URL(tab.url) : null; } catch (error) { url = null; }
     if (!url || !/^https?:$/.test(url.protocol)) return { kind: 'none', hostname: '', site: null };
-    const site = typeof A.siteFor === 'function' ? A.siteFor(url.hostname) : null;
+    const site = typeof A.siteFor === 'function' ? A.siteFor(url) : null;
     return { kind: site ? 'supported' : 'unsupported', hostname: url.hostname, site };
   }
 

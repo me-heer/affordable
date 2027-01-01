@@ -1,14 +1,14 @@
 (() => {
   'use strict';
-  const site = Affordable.siteFor(location.hostname);
+  const site = Affordable.siteFor(location);
   if (!site) return;
   const domain = Object.keys(site.currencies).find(host => location.hostname.endsWith(host));
   let currency;
   const marker = /[₹$£€¥￥円₺฿₫₱₩]|\b(?:Rs|Rp|RM|R|kr|zł|[A-Z]{3})(?=\s*(?:\d|$|\.))/;
   const ignore = 'script,style,noscript,textarea,select,option,svg,del,s,strike,[contenteditable=true],[role=slider],[role=option],[role=checkbox],.sr-only,.visually-hidden' + (site.skip ? ',' + site.skip : '');
   const exact = /(?:^|[/.#?&=_-])(?:cart|viewcart|shoppingcart|bag|basket|checkout|check-out|payments?|pay|orders?|orderhistory|orderdetails|buy-now)(?:$|[/.#?&=_-])/i;
-  const before = /(?:\b(?:save|savings|was|mrp|m\.r\.p|list price|previous price|original price|regular price|offer price|best price|resold offers|protection plan at just|price dropped by|up to|upto|under|above|over|cashback(?: worth)?|emi|delivery|shipping|exchange|per \w+)|^off|\d+\s*[x×]|\d\s*[-–—])\s*[.:]*$/i;
-  const after = /^(?:[-–—](?!\s*\d+\s*%)|\/|(?:per|each month|off on exchange|with no interest|cashback|minimum spend)\b|list price is)/i;
+  const before = /(?:\b(?:save|savings|was|mrp|m\.r\.p|list price|previous price|original price|regular price|offer price|best price|get it for|resold offers|protection plan at just|price dropped by|up to|upto|under|above|over|cashback(?: worth)?|emi|delivery|shipping|exchange|per \w+|sub[ -]?total|total(?: amount)?)|^off|\d+\s*[x×]|\d\s*[-–—])\s*[.:]*$/i;
+  const after = /^(?:[-–—](?!\s*\d+\s*%)|\/|(?:per|each month|off|with(?:$| (?:no interest|(?:a )?coupon|(?:all applicable|bank)\s+offers?))|cashback|minimum spend)\b|list price is)/i;
   const badges = new Map();
   const info = new WeakMap();
   Affordable.priceInfo = element => info.get(element) ?? null;
@@ -64,11 +64,13 @@
     // Amazon puts the price to pay in a colour radio group, immediately
     // after a screen-reader summary ending in “percent savings”.
     if (site.variantPrice && el.closest(site.variantPrice)) return false;
-    if (el.closest('[role=listbox], [role=radiogroup], label:has(input[type=checkbox])')) return true;
+    if (el.closest('[role=listbox], [role=radiogroup], label:has(input[type=checkbox], input[type=number], input[type=range])')) return true;
     for (let p = el, i = 0; p && p !== document.body && i < 3; p = p.parentElement, i++) {
       const left = adjacent(p, 'previousSibling');
       const right = adjacent(p, 'nextSibling');
-      if (before.test(left) || after.test(right) || /^(?:was|list price|previous price|mrp)\b/i.test(p.getAttribute('aria-label'))) return true;
+      const piece = site.perPiece && /^\/\s*piece$/i.test(right);
+      if (before.test(left) || /^effective price$/i.test(left) || (!piece && after.test(right)) ||
+          /^(?:was|list price|previous price|mrp)\b/i.test(p.getAttribute('aria-label'))) return true;
       if (p.parentElement?.childElementCount > 5) break;
     }
     return false;
@@ -77,10 +79,13 @@
   // Keep the source nodes: React owns their identity, and a shop may replace
   // just the fraction or the whole amount between two frames.
   function readPrice(el) {
-    if (el.childElementCount > 10 || el.textContent.length > 120) return null;
+    if (el.childElementCount > 10 || el.textContent.trim().length > 120) return null;
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
       acceptNode(node) {
         if (node.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
+        // The percentage can itself be split by React comments. Keep its
+        // digits out of both parsing and strict rounding.
+        if (/^\s*\(?\d+%\s*off\)?\s*$/i.test(node.textContent)) return NodeFilter.FILTER_REJECT;
         return node.matches(ignore) || hidden(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
       },
     });
@@ -97,6 +102,10 @@
     text = text.replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim();
     const bare = site.bare && el.matches(site.bare);
     if (site.glyph) text = text.replaceAll(site.glyph, `${currency} `).replace(/\s+/g, ' ');
+    if (site.perPiece) text = text.replace(/\s*\/\s*piece$/i, '');
+    if (site.soleMRP && el.matches(site.soleMRP)) text = text.replace(/^MRP\s*/i, '');
+    // Samsung puts both alternatives in one text node. Only the latter is payable in full.
+    if (nodes.length === 1) text = text.replace(/^From\s+₹\s*[\d,.]+\/mo\.\s+or\s+(?=₹)/i, '');
     const price = Affordable.parsePrice(text, { currency, bare });
     if (!price || (bare && price.amount !== Number(el.dataset.price))) return null;
     // A range is usually a filter. Require explicit product-card semantics.
@@ -145,7 +154,8 @@
     let rest = replacement;
     for (const node of digits.reverse()) {
       const old = original(node);
-      const value = old.replace(/\d(?:[\d.,'\s]*\d)?/, part => {
+      // On a line with a monthly alternative the full price is the last number.
+      const value = old.replace(/\d(?:[\d.,'\s]*\d)?(?!.*\d)/s, part => {
         const size = node === digits.at(-1) ? rest.length : part.length;
         const result = rest.slice(-size);
         rest = rest.slice(0, -size);
@@ -381,7 +391,7 @@
 
   function configure(next) {
     settings = next;
-    active = settings.salary && !settings.disabled && !settings.disabledSites.includes(location.hostname);
+    active = settings.salary && !settings.disabled && !settings.disabledSites.includes(location.hostname) && !!Affordable.siteFor(location);
     observer.disconnect();
     if (active) observe(document);
     queue(document);
@@ -396,6 +406,6 @@
       rates = changes.rates.newValue?.rates || Affordable.FALLBACK_RATES;
       queue(document);
     });
-    window.navigation?.addEventListener('currententrychange', () => queue(document));
+    window.navigation?.addEventListener('currententrychange', () => site.path ? configure(settings) : queue(document));
   });
 })();
