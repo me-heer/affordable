@@ -97,6 +97,7 @@
     const symbol = UI.currencySymbol(currency());
     $('salarySymbol').textContent = symbol;
     $('priceSymbol').textContent = symbol;
+    $('salary').placeholder = UI.payPlaceholder(currency());
     salary.set(settings.salary);
     renderSite();
     renderCalc();

@@ -166,6 +166,8 @@
 
   function renderFields() {
     for (const el of all('[data-symbol]')) el.textContent = UI.currencySymbol(currency());
+    for (const input of all('input[data-setting="salary"]')) input.placeholder = UI.payPlaceholder(currency());
+    $('tryPrice').placeholder = `${UI.formatNumber(example('phone'), currency())}…`;
     for (const { key, field } of amountFields) field.set(settings[key]);
     for (const input of all('input[type="number"][data-setting]')) {
       if (document.activeElement !== input && !input.classList.contains('is-invalid')) input.value = String(settings[input.dataset.setting]);

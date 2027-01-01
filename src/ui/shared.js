@@ -62,6 +62,15 @@ globalThis.AffordableUI = (() => {
     }
   }
 
+  /* A believable month of take-home pay for the pay field's placeholder. Other
+     currencies get no amount, rather than a converted figure nobody earns. */
+  const PAY_EXAMPLES = { INR: 80000, USD: 4500, CAD: 4500, AUD: 6000, EUR: 2800, GBP: 2600, AED: 15000, ZAR: 25000 };
+
+  function payPlaceholder(code) {
+    const pay = PAY_EXAMPLES[code];
+    return pay ? `${formatNumber(pay, code, 0)}…` : 'Amount…';
+  }
+
   function currencySymbol(code) {
     if (!code) return '';
     try {
@@ -333,7 +342,7 @@ globalThis.AffordableUI = (() => {
 
   return {
     REQUEST_SHOP_URL,
-    suggestedCurrency, localeFor, currencyName, currencySymbol, currencyCodes,
+    suggestedCurrency, localeFor, currencyName, currencySymbol, currencyCodes, payPlaceholder,
     formatNumber, formatMoney, parseAmount, amountField,
     saver, month, daysOf, currentSite, shortHost, openSettings,
   };

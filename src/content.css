@@ -94,6 +94,14 @@
   pointer-events: auto !important;
   cursor: default !important;
   float: none !important;
+  /* When the price is a flex or grid container the note is one of its items.
+     Keep its own size and centre it across the line, instead of stretching to
+     the tallest part of the price (a big dollar figure with raised cents). In
+     a grid it stays at the start of its cell, beside or under the price. */
+  flex: none !important;
+  order: 0 !important;
+  align-self: center !important;
+  justify-self: start !important;
   position: static !important;
   z-index: auto !important;
   /* Not !important, or the entrance could not animate it. */

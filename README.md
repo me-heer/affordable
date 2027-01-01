@@ -33,10 +33,11 @@ The extension asks only for the `storage` and `activeTab` permissions. Its one n
 
 | Region | Shops |
 | --- | --- |
-| Worldwide | AliExpress, Amazon, Apple, ASOS, eBay, IKEA, Lenskart |
-| India | Ajio, Decathlon, FirstCry, Flipkart, Meesho, Myntra, Nykaa, OLX, Pepperfry, Purplle, Tata CLiQ, Vijay Sales |
+| Worldwide | AliExpress, Amazon, Apple, ASOS, eBay, IKEA, Lenskart, Nike |
+| India | Ajio, BigBasket, Croma, Decathlon, FirstCry, Flipkart, Meesho, Myntra, Nykaa, OLX, Pepperfry, Purplle, Tata CLiQ, Vijay Sales |
+| Middle East | Noon |
 | South Africa | Takealot |
-| United Kingdom | John Lewis |
+| United Kingdom | John Lewis, Zalando |
 | United States | Best Buy, Walmart |
 
 The list lives in [src/sites.js](src/sites.js). Missing a shop? [Ask for it](https://github.com/me-heer/affordable/issues/new).

@@ -167,9 +167,13 @@ label.option-label { cursor: pointer; }
   column-gap: 24px;
   margin: 14px 0 18px;
 }
-.region { break-inside: avoid; padding-bottom: 18px; }
-.region h4 { margin: 0 0 6px; color: var(--ink-2); font-size: 12.5px; font-weight: 600; }
-.region li { padding: 1px 0; font-size: 14px; }
+/* A long region may continue in the next column, so the columns come out even,
+   but its heading always keeps its first shops with it. */
+.region { padding-bottom: 18px; }
+.region h4 { margin: 0 0 6px; color: var(--ink-2); font-size: 12.5px; font-weight: 600; break-after: avoid; }
+.region li { padding: 1px 0; font-size: 14px; break-inside: avoid; }
+.region li:nth-child(-n + 2),
+.region li:last-child { break-before: avoid; }
 
 /* ---------- first run ---------- */
 
