@@ -68,12 +68,14 @@ test('tight prices: ellipsis, expanding grid track and a roomy control', async (
   await shop('olx.in', `<div style="width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">₹ 1,65,000</div>
     <section style="display:grid;grid-template-columns:max-content"><div><span>₹999</span></div></section>
     <div style="display:flex;width:626px"><section style="display:grid;grid-template-columns:auto auto"><div><span>₹1,199</span></div><s>₹4,990</s></section></div>
+    <div id="clipped" style="display:flex;width:200px;overflow:hidden;white-space:nowrap"><section style="display:grid;grid-template-columns:auto auto"><span>₹1,199</span><s>₹4,990</s></section><span>60% off</span></div>
     <div style="width:320px"><div style="width:fit-content"><span>₹650</span></div></div>
     <div style="width:190px;white-space:nowrap;overflow:hidden"><span>₹300</span> <span>₹500</span></div>
     <div style="width:100px;height:20px;overflow:hidden"><span>₹400</span></div>
     <p>₹800</p>
     <div style="height:0"><div style="width:100px"><span> <span style="white-space:nowrap">₹350</span></span></div></div>`);
-  assert.deepEqual(await page.$$eval('[data-affordable-tight]', els => els.map(el => el.textContent)), ['₹ 1,65,000', '₹999', '₹500', '₹400']);
+  assert.deepEqual(await page.$$eval('[data-affordable-tight]', els => els.map(el => el.textContent)), ['₹ 1,65,000', '₹999', '₹1,199', '₹500', '₹400']);
+  assert.equal(await page.$eval('#clipped', row => row.lastElementChild.getBoundingClientRect().right <= row.getBoundingClientRect().right), true);
   assert.equal(await page.$eval('div > section span', el => el.dataset.affordable), '1.2 days');
   await settings({ disabled: true });
   assert.equal(await page.$('[data-affordable-tight]'), null);
@@ -187,8 +189,8 @@ test('Noon keeps its own currency glyph but gives the card a readable original p
 });
 
 test('listing fragments: split React text, unstruck MRP and secondary offer', async () => {
-  await shop('indiamart.com', '<p><span><b>₹ 5,000</b></span><span> / <!-- -->Piece</span></p><p>₹50 / kg</p>');
-  assert.deepEqual(await prices(), [['₹ 5,000 / Piece', '5 days']]);
+  await shop('indiamart.com', '<p><span><b>₹ 5,000</b></span><span> / <!-- -->Piece</span></p><p>₹50 / kg</p><p><b>₹1,250</b> / Unit</p><p>₹300 / month</p>');
+  assert.deepEqual(await prices(), [['₹ 5,000 / Piece', '5 days'], ['₹50 / kg', '24 min'], ['₹1,250 / Unit', '1.3 days']]);
   await shop('myntra.com', `<div class="product-price"><span>
     <span class="product-discountedPrice"><!-- react-text: 399 -->Rs. <!-- /react-text --><!-- react-text: 400 -->613<!-- /react-text --></span>
     <span class="product-strike"><!-- react-text: 402 -->Rs. <!-- /react-text --><!-- react-text: 403 -->2499<!-- /react-text --></span>
@@ -228,8 +230,10 @@ test('ignore accessibility twins, ranges, filters, list prices, savings and term
     <div><div>Get for</div><div><b>₹239</b></div></div><div>on orders above ₹1200</div>
     <div><span>MRP(Inclusive All Taxes)</span><span>₹4,990</span></div>
     <div>Cart total: <span>₹3,700</span></div><div>Subtotal <b>₹900</b></div>
+    <div>Grand total: <span>₹5,100</span></div><div>Total amount <b>₹1,800</b></div>
+    <div><div>Colgate Total</div><div><span>₹99</span></div></div>
     <div><b>₹1400</b><span>Payment plans available</span></div>`);
-  assert.deepEqual(await prices(), [['₹834.00', '6.7 hours'], ['₹799', '6.4 hours'], ['₹1400', '1.4 days']]);
+  assert.deepEqual(await prices(), [['₹834.00', '6.7 hours'], ['₹799', '6.4 hours'], ['₹99', '48 min'], ['₹1400', '1.4 days']]);
 });
 
 test('strict rounding changes only the selling amount in a mixed price row', async () => {

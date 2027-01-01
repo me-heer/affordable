@@ -91,7 +91,9 @@ globalThis.Affordable ??= {};
   shop('SUGAR', 'India', { 'sugarcosmetics.com': 'INR' });
   shop('The Sleep Company', 'India', { 'thesleepcompany.in': 'INR' });
   shop('Manyavar', 'India', { 'manyavar.com': 'INR' }, null, { path: '/en-in/' });
-  shop('IndiaMART', 'India', { 'indiamart.com': 'INR' }, null, { perPiece: true });
+  shop('IndiaMART', 'India', { 'indiamart.com': 'INR' }, null, {
+    unitSuffix: /\s*\/\s*(?!(?:mo|month|yr|year|week|day|emi)s?\b)[a-z]+(?:[ -][a-z]+){0,2}$/i,
+  });
   shop('Samsung', 'India', { 'samsung.com': 'INR' }, null, { path: '/in/' });
   shop('Libas', 'India', { 'libas.in': 'INR' });
   shop('Snapdeal', 'India', { 'snapdeal.com': 'INR' }, '.strike, .from-price-text, .to-price-text');

@@ -241,6 +241,25 @@
   }
 }
 
+/* Hover notes float below the price, outside the card's clipped panel. */
+@media (hover: hover) {
+  [data-affordable-hover] .product-price:has(.product-discountedPrice[data-affordable]:not([data-affordable-tight], [data-affordable-over])) {
+    padding-bottom: 0;
+
+    .product-discountedPrice {
+      anchor-name: --affordable-price;
+      anchor-scope: --affordable-price;
+    }
+    .product-discountedPrice::after {
+      position: fixed !important;
+      position-anchor: --affordable-price !important;
+      left: anchor(left) !important;
+      top: anchor(bottom) !important;
+      bottom: auto !important;
+    }
+  }
+}
+
 /* DMart has room beside the price, but its fixed-height section lets the
    note wrap into the tax line. */
 section.text-primaryColor > p[data-affordable] {

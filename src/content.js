@@ -7,7 +7,7 @@
   const marker = /[₹$£€¥￥円₺฿₫₱₩]|\b(?:Rs|Rp|RM|R|kr|zł|[A-Z]{3})(?=\s*(?:\d|$|\.))/;
   const ignore = 'script,style,noscript,textarea,select,option,svg,del,s,strike,[contenteditable=true],[role=slider],[role=option],[role=checkbox],.sr-only,.visually-hidden' + (site.skip ? ',' + site.skip : '');
   const exact = /(?:^|[/.#?&=_-])(?:cart|viewcart|shoppingcart|bag|basket|checkout|check-out|payments?|pay|orders?|orderhistory|orderdetails|buy-now)(?:$|[/.#?&=_-])/i;
-  const before = /(?:\b(?:save|savings|was|mrp(?:\s*\(inclusive (?:of )?all taxes\))?|m\.r\.p|list price|previous price|original price|regular price|offer price|best price|effective price|get (?:it )?for|resold offers|protection plan at just|price dropped by|up to|upto|under|above|over|cashback(?: worth)?|emi|delivery|shipping|exchange|per \w+|sub[ -]?total|total(?: amount)?)|^off|\d+\s*[x×]|\d\s*[-–—])\s*[.:]*$/i;
+  const before = /(?:\b(?:save|savings|was|mrp(?:\s*\(inclusive (?:of )?all taxes\))?|m\.r\.p|list price|previous price|original price|regular price|offer price|best price|effective price|get (?:it )?for|resold offers|protection plan at just|price dropped by|up to|upto|under|above|over|cashback(?: worth)?|emi|delivery|shipping|exchange|per \w+)|^(?:(?:grand |cart |order |sub[ -]?)?total(?: amount)?|off)|\d+\s*[x×]|\d\s*[-–—])\s*[.:]*$/i;
   const after = /^(?:[-–—](?!\s*\d+\s*%)|\/|(?:per|each month|for (?:premium )?members?|off(?:$|\s+(?:on exchange|mrp|with))|with(?:$| (?:no interest|(?:a )?coupon|(?:all applicable|bank)\s+offers?))|cashback|minimum spend)\b|list price is)/i;
   const badges = new Map();
   const info = new WeakMap();
@@ -69,8 +69,8 @@
     for (let p = el, i = 0; p && p !== document.body && i < 3; p = p.parentElement, i++) {
       const left = adjacent(p, 'previousSibling');
       const right = adjacent(p, 'nextSibling');
-      const piece = site.perPiece && /^\/\s*piece$/i.test(right);
-      if (before.test(left) || (!piece && after.test(right)) ||
+      const unit = right.startsWith('/') && site.unitSuffix?.test(right);
+      if (before.test(left) || (!unit && after.test(right)) ||
           /^(?:was|list price|previous price|mrp)\b/i.test(p.getAttribute('aria-label'))) return true;
       if (p.parentElement?.childElementCount > 5) break;
     }
@@ -103,7 +103,7 @@
     text = text.replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim();
     const bare = site.bare && el.matches(site.bare);
     if (site.glyph) text = text.replaceAll(site.glyph, `${currency} `).replace(/\s+/g, ' ');
-    if (site.perPiece) text = text.replace(/\s*\/\s*piece$/i, '');
+    if (site.unitSuffix) text = text.replace(site.unitSuffix, '');
     if (site.soleMRP && el.matches(site.soleMRP)) text = text.replace(/^MRP\s*/i, '');
     // Samsung puts both alternatives in one text node. Only the latter is payable in full.
     if (nodes.length === 1) text = text.replace(/^From\s+₹\s*[\d,.]+\/mo\.\s+or\s+(?=₹)/i, '');
@@ -128,13 +128,13 @@
           /^(?:to|[-–—])$/i.test(adjacent(el, 'previousSibling'))) continue;
       if (next && (next.matches('sup, [class*=fraction i], [class*=cent i]') || price.text.includes('$')) && /^\d\d$/.test(next.textContent)) continue;
       if (price.nodes.includes(node) && !excluded(el)) {
-        // IndiaMART may wrap the amount separately from its / Piece suffix.
-        if (site.perPiece) {
+        // IndiaMART may wrap the amount separately from its selling unit.
+        if (site.unitSuffix) {
           const amount = el.textContent.trim();
           for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
             const row = p.textContent.trim();
             if (row === amount) continue;
-            if (row.replace(/\s*\/\s*piece$/i, '') === amount) el = p;
+            if (row.replace(site.unitSuffix, '') === amount) el = p;
             break;
           }
         }
@@ -289,7 +289,7 @@
         }
         const style = getComputedStyle(p);
         boxes.set(p, { width: p.clientWidth, scroll: p.scrollWidth, excess: p.scrollHeight - p.clientHeight,
-          flex: style.display.endsWith('flex'),
+          flex: style.display.endsWith('flex'), clips: style.overflowX !== 'visible',
           columns: style.display.endsWith('grid') ? style.gridTemplateColumns : null });
       }
     }
@@ -312,16 +312,19 @@
     }
     for (const el of prices.keys()) {
       if (!badges.has(el)) continue;
+      let shared = false;
       for (let p = el; p; p = p.parentElement) {
         const box = boxes.get(p);
+        shared ||= box.shared;
         const parent = boxes.get(p.parentElement);
         const widerCard = box.wider && (parent?.gridChanged || (parent?.flex && parent.shared && p !== el));
         if (!widerCard && !box.overflow && !box.tooTall) continue;
-        // A shared container can overflow because of a different price.
+        // A note can push the discount outside a clipped row even if the
+        // price itself fits. Above a shared row another price may be at fault.
         const price = el.getBoundingClientRect();
         const bounds = p.getBoundingClientRect();
         if ((widerCard && price.right > bounds.left + box.width + 1) ||
-            (box.overflow && (p === el || price.right > bounds.right + 1 || price.left < bounds.left - 1)) ||
+            (box.overflow && (p === el || (box.clips && !shared) || price.right > bounds.right + 1 || price.left < bounds.left - 1)) ||
             (box.tooTall && (p === el || price.bottom > bounds.bottom + 3))) {
           tight.push(el);
           break;
