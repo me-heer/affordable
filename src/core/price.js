@@ -18,7 +18,7 @@ globalThis.Affordable ??= {};
   const DOLLAR_CURRENCIES = new Set(['USD', 'CAD', 'AUD', 'NZD', 'SGD', 'HKD', 'MXN', 'TWD', 'ARS', 'CLP', 'COP', 'UYU']);
   const KRONER = new Set(['SEK', 'NOK', 'DKK', 'ISK']);
 
-  const CODE_TOKENS = ['USD', 'EUR', 'GBP', 'INR', 'JPY', 'CNY', 'AUD', 'CAD', 'NZD', 'HKD', 'SGD', 'MYR', 'IDR', 'THB', 'VND', 'PHP', 'KRW', 'BRL', 'MXN', 'ZAR', 'AED', 'CHF', 'PLN', 'SEK', 'NOK', 'DKK', 'ISK', 'TWD'];
+  const CODE_TOKENS = ['USD', 'EUR', 'GBP', 'INR', 'JPY', 'CNY', 'AUD', 'CAD', 'NZD', 'HKD', 'SGD', 'MYR', 'IDR', 'THB', 'VND', 'PHP', 'KRW', 'BRL', 'MXN', 'ZAR', 'AED', 'CHF', 'PLN', 'SEK', 'NOK', 'DKK', 'ISK', 'TWD', 'TRY', 'SAR', 'EGP'];
 
   const resolveDollar = (def) => (DOLLAR_CURRENCIES.has(def) ? def : 'USD');
   const resolveYen = (def) => (def === 'CNY' ? 'CNY' : 'JPY');
@@ -41,6 +41,7 @@ globalThis.Affordable ??= {};
     [/^CN¥\s*/i, () => 'CNY'],
     [/^\$\s*/, (def) => resolveDollar(def)],
     [/^₹\s*/, () => 'INR'],
+    [/^₺\s*/, () => 'TRY'],
     [/^Rs\.?\s*(?=\d)/i, () => 'INR'],
     [/^Rp\.?\s*(?=\d)/i, () => 'IDR'],
     [/^RM\s*(?=\d)/i, () => 'MYR'],
@@ -62,6 +63,7 @@ globalThis.Affordable ??= {};
   const SUFFIX_TOKENS = [
     [/^\$$/, (def) => resolveDollar(def)],
     [/^₹$/, () => 'INR'],
+    [/^₺$/, () => 'TRY'],
     [/^€$/, () => 'EUR'],
     [/^£$/, () => 'GBP'],
     [/^¥$/, (def) => resolveYen(def)],

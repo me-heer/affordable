@@ -200,37 +200,9 @@ globalThis.Affordable ??= {};
     return (value / sourceRate) * targetRate;
   }
 
-  function localCall(method, argument) {
-    return new Promise((resolve, reject) => {
-      const area = globalThis.chrome?.storage?.local;
-      if (!area || typeof area[method] !== 'function') {
-        reject(new Error('chrome.storage.local is unavailable'));
-        return;
-      }
-      let settled = false;
-      const finish = (callback, value) => {
-        if (settled) return;
-        settled = true;
-        callback(value);
-      };
-      try {
-        const maybePromise = area[method](argument, (result) => {
-          const error = globalThis.chrome?.runtime?.lastError;
-          if (error) finish(reject, new Error(error.message || String(error)));
-          else finish(resolve, result);
-        });
-        if (maybePromise && typeof maybePromise.then === 'function') {
-          maybePromise.then((result) => finish(resolve, result), (error) => finish(reject, error));
-        }
-      } catch (error) {
-        finish(reject, error);
-      }
-    });
-  }
-
   async function readCache() {
     try {
-      const items = await localCall('get', RATES_KEY);
+      const items = await chrome.storage.local.get(RATES_KEY);
       const entry = items && items[RATES_KEY];
       if (!entry || typeof entry !== 'object' || !isValidRates(entry.rates)) return null;
       const fetchedAt = typeof entry.fetchedAt === 'number' && Number.isFinite(entry.fetchedAt) ? entry.fetchedAt : 0;
@@ -261,16 +233,12 @@ globalThis.Affordable ??= {};
     }
     const previous = cached ? cached.rates : FALLBACK_RATES;
     try {
-      const fetcher = globalThis.fetch;
-      if (typeof fetcher !== 'function') throw new Error('fetch is unavailable');
-      const response = await fetcher(RATES_URL);
-      if (!response || response.ok === false || (typeof response.status === 'number' && response.status >= 400)) {
-        throw new Error('Rates request failed');
-      }
+      const response = await fetch(RATES_URL);
+      if (!response.ok) return previous;
       const data = await response.json();
       const rates = extractRates(data);
       if (!rates) throw new Error('Invalid rates response');
-      await localCall('set', { [RATES_KEY]: { rates, fetchedAt: now } });
+      await chrome.storage.local.set({ [RATES_KEY]: { rates, fetchedAt: now } });
       return rates;
     } catch {
       return previous;

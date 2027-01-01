@@ -1,28 +1,267 @@
-function updateAllPrices() {
-    getFromStorageSync("settings", ({ settings }) => {
-        if (settings.disabled !== true && !settings.disabledSites.includes(new URL(window.location.toString()).hostname)) {
-            let websiteConfig = fetchConfigBasedOnWebsite();
-    
-            if (websiteConfig) {
-                for (const elementInfo of websiteConfig.elements) {
-                    updatePrice(elementInfo, websiteConfig)
-                }
-            }
-        }
-    });
-}
+(() => {
+  'use strict';
+  const site = Affordable.siteFor(location.hostname);
+  if (!site) return;
+  const domain = Object.keys(site.currencies).find(host => location.hostname.endsWith(host));
+  const currency = site.currencies[domain];
+  const marker = /[₹$£€¥￥円₺฿₫₱₩]|\b(?:Rs|Rp|RM|R|kr|zł|[A-Z]{3})(?![a-zA-Z])/;
+  const ignore = 'script,style,noscript,textarea,select,option,svg,del,s,strike,[contenteditable=true],[role=slider],[role=option],[role=checkbox],.sr-only,.visually-hidden' + (site.skip ? ',' + site.skip : '');
+  const exact = /(?:^|[/.#?&=_-])(?:cart|viewcart|shoppingcart|bag|basket|checkout|check-out|payments?|pay|orders?|orderhistory|orderdetails|buy-now)(?:$|[/.#?&=_-])/i;
+  const before = /(?:\b(?:save|savings|was|mrp|m\.r\.p|list price|previous price|original price|regular price|offer price|resold offers|protection plan at just|price dropped by|up to|upto|under|above|over|off|cashback(?: worth)?|emi|delivery|shipping|exchange|per \w+)|\d+\s*[x×]|\d\s*[-–—])\s*[.:]*$/i;
+  const after = /^(?:[-–—](?!\s*\d+\s*%)|\/|(?:per|each month|off on exchange|with no interest|cashback|minimum spend)\b|list price is)/i;
+  const badges = new Map();
+  const info = new WeakMap();
+  Affordable.priceInfo = element => info.get(element) ?? null;
+  const edits = new WeakMap();
+  const pending = new Set();
+  const shadows = new Set();
+  let settings, rates, frame, css, removed, active;
 
-function main() {
-    updateAllPrices();
-    setInterval(updateAllPrices, refreshRateInMillis);
-}
+  function original(node) {
+    const edit = edits.get(node);
+    return edit && node.data === edit.value ? edit.old : node.data;
+  }
 
-chrome.runtime.onMessage.addListener(
-    function (request, sender, sendResponse) {
-        if (request.message === "undo") {
-            undoUpdates()
-        }
+  function hidden(el) {
+    const style = getComputedStyle(el);
+    return style.display === 'none' || style.opacity === '0' ||
+      (style.visibility !== 'visible' && !el.closest('[data-affordable-over]')) ||
+      style.clipPath.includes('inset(50%') || (style.position === 'absolute' && style.clip !== 'auto');
+  }
+
+  // React often puts a comment and whitespace between a label and its amount.
+  function adjacent(el, direction) {
+    for (let node = el[direction]; node; node = node[direction]) {
+      if (node.nodeType === Node.COMMENT_NODE) continue;
+      const text = node.textContent?.trim();
+      if (text || node.nodeType === Node.ELEMENT_NODE) return text;
     }
-);
+    return '';
+  }
 
-main();
+  function excluded(el) {
+    if (el.closest(ignore)) return true;
+    for (let p = el; p; p = p.parentElement || p.getRootNode().host) {
+      if (hidden(p) || getComputedStyle(p).textDecorationLine.includes('line-through')) return true;
+      if (p.matches('[role=listbox], [role=radiogroup], label:has(input[type=checkbox])')) return true;
+    }
+    for (let p = el, i = 0; p && p !== document.body && i < 3; p = p.parentElement, i++) {
+      const left = adjacent(p, 'previousSibling');
+      const right = adjacent(p, 'nextSibling');
+      if (before.test(left) || after.test(right) || /^(?:was|list price|previous price|mrp)\b/i.test(p.getAttribute('aria-label'))) return true;
+      if (p.parentElement?.childElementCount > 5) break;
+    }
+    return false;
+  }
+
+  // Keep the source nodes: React owns their identity, and a shop may replace
+  // just the fraction or the whole amount between two frames.
+  function readPrice(el) {
+    if (el.childElementCount > 10 || el.textContent.length > 120) return null;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode(node) {
+        if (node.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
+        return node.matches(ignore) || hidden(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
+      },
+    });
+    const nodes = [];
+    let text = '';
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const part = original(node);
+      if (/\d$/.test(text) && /^\d\d$/.test(part) && node.parentElement !== el &&
+          (node.parentElement.matches('sup, [class*=fraction i], [class*=cent i]') || text.includes('$'))) text += '.';
+      nodes.push(node);
+      text += part;
+    }
+    text = text.replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim();
+    const bare = site.bare && el.matches(site.bare);
+    const price = Affordable.parsePrice(text, { currency, bare });
+    if (!price || (bare && price.amount !== Number(el.dataset.price))) return null;
+    // A range is usually a filter. Require explicit product-card semantics.
+    if (price.upper && !(site.range && el.matches(site.range))) return null;
+    return { ...price, text, nodes };
+  }
+
+  function findPrice(node, found) {
+    let el = node.parentElement;
+    if (!el || (!marker.test(node.data) && !(site.bare && el.matches(site.bare))) || el.closest(ignore)) return;
+    for (let i = 0; el && i < 4; i++, el = el.parentElement) {
+      if (found.has(el) || el.childElementCount > 10) return;
+      const price = readPrice(el);
+      if (!price) continue;
+      const next = el.nextElementSibling;
+      if (next && (next.matches('sup, [class*=fraction i], [class*=cent i]') || price.text.includes('$')) && /^\d\d$/.test(next.textContent)) continue;
+      if (price.nodes.includes(node) && !excluded(el)) found.set(el, price);
+      return;
+    }
+  }
+
+  function round(price, amount) {
+    const number = price.text.match(/\d+(?:[.,'\s]\d+)*/)[0];
+    const whole = number.replace(/[.,]\d{1,2}$/, '');
+    const separator = whole.match(/\D/)?.[0] || (price.currency === 'INR' && whole.length === 3 ? ',' : '');
+    const indian = /,\d{2},/.test(whole) || (price.currency === 'INR' && !/,\d{3},/.test(whole));
+    const formatted = amount.toLocaleString(indian ? 'en-IN' : 'en-US').replaceAll(',', separator);
+    const replacement = formatted + number.slice(whole.length).replace(/\d/g, '0');
+    // Distribute from the right so split symbols, thousands and cents stay in place.
+    const digits = price.nodes.filter(node => /\d/.test(node.data));
+    let rest = replacement;
+    for (const node of digits.reverse()) {
+      const old = original(node);
+      const value = old.replace(/\d(?:[\d.,'\s]*\d)?/, part => {
+        const size = node === digits.at(-1) ? rest.length : part.length;
+        const result = rest.slice(-size);
+        rest = rest.slice(0, -size);
+        if (/[.,]$/.test(rest)) rest = rest.slice(0, -1);
+        return result;
+      });
+      if (value !== old) {
+        edits.set(node, { old, value });
+        if (node.data !== value) node.data = value;
+      }
+    }
+    return digits;
+  }
+
+  function restoreText(el) {
+    for (const node of badges.get(el) || []) {
+      const old = original(node);
+      if (node.data !== old) node.data = old;
+      edits.delete(node);
+    }
+  }
+
+  function restore(el) {
+    restoreText(el);
+    for (const attr of ['data-affordable', 'data-affordable-tier', 'data-affordable-over']) el.removeAttribute(attr);
+    info.delete(el);
+    badges.delete(el);
+  }
+
+  function annotate(el, price) {
+    const amount = settings.strictPriceMode && !price.upper && !exact.test(location.href) ? Affordable.roundUpPrice(price.amount) : price.amount;
+    const value = Affordable.convert(amount, price.currency, settings.currency, rates);
+    const upper = price.upper ? Affordable.convert(price.upper, price.currency, settings.currency, rates) : null;
+    if (value === null) return restore(el);
+    const time = Affordable.earnTime(value, settings);
+    const strict = amount !== price.amount;
+    if (!strict || badges.get(el)?.some(node => !price.nodes.includes(node))) restoreText(el);
+    badges.set(el, strict ? round(price, amount) : []);
+    const over = settings.budget && value > settings.budget ? value - settings.budget : null;
+    info.set(el, { amount: value, upper, currency: settings.currency || price.currency,
+      original: strict ? price.text : null, time, over, settings });
+    const label = (upper ? 'from ' : '') + (settings.percentageMode ? time.percent : time.label);
+    if (el.dataset.affordable !== label) el.dataset.affordable = label;
+    if (!settings.colourCodePrices) el.removeAttribute('data-affordable-tier');
+    else if (el.dataset.affordableTier !== String(time.tier)) el.dataset.affordableTier = time.tier;
+    el.toggleAttribute('data-affordable-over', over !== null);
+    const root = el.getRootNode();
+    if (root.host && !shadows.has(root)) {
+      shadows.add(root);
+      css ??= chrome.runtime.sendMessage('badgeCSS').then(text => new CSSStyleSheet().replace(
+        text.replaceAll('[data-affordable-hover]', ':host-context([data-affordable-hover])')
+      ));
+      css.then(sheet => { if (shadows.has(root) && !root.adoptedStyleSheets.includes(sheet)) root.adoptedStyleSheets.push(sheet); });
+    }
+  }
+
+  function scan(root, found, stale) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    do {
+      const node = walker.currentNode;
+      if (node.nodeType === Node.TEXT_NODE) findPrice(node, found);
+      if (badges.has(node)) stale.add(node);
+      if (node.shadowRoot) {
+        observe(node.shadowRoot);
+        scan(node.shadowRoot, found, stale);
+      }
+    } while (walker.nextNode());
+  }
+
+  function flush() {
+    frame = null;
+    const found = new Map();
+    const stale = new Set();
+    if (active) {
+      for (const root of pending) {
+        if (!root.isConnected) continue;
+        let p = root.parentNode;
+        while (p && !pending.has(p)) p = p.parentNode;
+        if (!p) scan(root, found, stale);
+      }
+    }
+    pending.clear();
+    if (!active || removed) {
+      for (const el of badges.keys()) if (!active || !el.isConnected) stale.add(el);
+      removed = false;
+    }
+    for (const el of stale) if (!found.has(el)) restore(el);
+    for (const [el, price] of found) annotate(el, price);
+    document.documentElement?.toggleAttribute('data-affordable-hover', !!active && settings.hoverMode);
+    for (const root of shadows) {
+      if (!active || !root.host.isConnected) {
+        shadows.delete(root);
+        css.then(sheet => { root.adoptedStyleSheets = root.adoptedStyleSheets.filter(s => s !== sheet); });
+      }
+    }
+    // Only synchronous edits made above are queued here. Never consume the
+    // shop's next microtask (including React's own reconciliation).
+    observer.takeRecords();
+  }
+
+  function queue(root) {
+    // Only the shop's body is in scope. The hover card lives beside it.
+    if (root === document) root = document.body;
+    if (!root || (root.getRootNode() === document && !document.body?.contains(root))) return;
+    pending.add(root);
+    frame ??= requestAnimationFrame(flush);
+  }
+
+  const observer = new MutationObserver(records => {
+    for (const { target, type, addedNodes, removedNodes } of records) {
+      const el = target.nodeType === Node.TEXT_NODE ? target.parentElement : target;
+      if (!el || el.matches?.('script,style')) continue;
+      if (el === document.documentElement || el === document) {
+        if ([...addedNodes, ...removedNodes].some(node => node.nodeName === 'BODY')) {
+          removed = true;
+          queue(document);
+        }
+        continue;
+      }
+      if (el.getRootNode() === document && !document.body?.contains(el)) continue;
+      if (removedNodes.length) removed = true;
+      const price = el.closest?.('[data-affordable]');
+      if (price) queue(price);
+      else if (type !== 'childList' || (el !== document.body && el.childElementCount < 8 && el.textContent?.length < 120)) queue(el);
+      else {
+        for (const node of addedNodes) queue(node);
+        frame ??= requestAnimationFrame(flush);
+      }
+    }
+  });
+
+  function observe(root) {
+    observer.observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: ['hidden', 'class', 'style'] });
+  }
+
+  function configure(next) {
+    settings = next;
+    active = settings.salary && !settings.disabled && !settings.disabledSites.includes(location.hostname);
+    observer.disconnect();
+    if (active) observe(document);
+    queue(document);
+  }
+
+  Promise.all([Affordable.loadSettings(), Affordable.loadRates()]).then(([initial, snapshot]) => {
+    rates = snapshot;
+    configure(initial);
+    Affordable.onSettingsChange(configure);
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'local' || !changes.rates) return;
+      rates = changes.rates.newValue?.rates || Affordable.FALLBACK_RATES;
+      queue(document);
+    });
+    window.navigation?.addEventListener('currententrychange', () => queue(document));
+  });
+})();

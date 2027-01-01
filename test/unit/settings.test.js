@@ -69,6 +69,7 @@ test('normaliseSettings clamps schedule values and drops unknown keys', () => {
   assert.deepStrictEqual(Object.keys(result), Object.keys(DEFAULTS));
 
   assert.equal(normaliseSettings({ workDays: 100 }).workDays, 31);
+  assert.equal(normaliseSettings({ workDays: 21.5 }).workDays, 22);
   assert.equal(normaliseSettings({ workDays: -4 }).workDays, 1);
   assert.equal(normaliseSettings({ workHours: 0 }).workHours, 1);
   assert.equal(normaliseSettings({ workHours: '12' }).workHours, 12);

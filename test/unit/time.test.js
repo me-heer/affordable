@@ -21,6 +21,8 @@ test('labels compact work time across every unit boundary', () => {
     [7.9, '7.9 hours', '7.9 hours of work'],
     [7.98, '1 day', '1 day of work'],
     [8, '1 day', '1 day of work'],
+    [11.2, '1.4 days', '1.4 days of work'],
+    [83.2, '10 days', '10 days of work'],
     [32, '4 days', '4 days of work'],
     [349.6, '2 months', '2 months of work'],
     [392, '2 months 5 days', '2 months 5 days of work'],
@@ -87,7 +89,8 @@ test('uses the configured work day and work week', () => {
 
   const tenHourDay = { salary: 220, workDays: 22, workHours: 10 };
   assert.equal(earnTime(7, tenHourDay).label, '7 hours');
-  assert.equal(earnTime(18.5, tenHourDay).label, '2 days');
+  assert.equal(earnTime(18.5, tenHourDay).label, '1.9 days');
+  assert.equal(earnTime(184, { ...base, workDays: 21.5 }).label, '1 month 1 day');
 });
 
 test('returns a neutral result when salary is missing', () => {

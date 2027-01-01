@@ -9,7 +9,7 @@ globalThis.Affordable ??= {};
   function earnTime(amount, settings) {
     const salary = Number(settings?.salary);
     const value = Number(amount);
-    const workDays = Number.isFinite(Number(settings?.workDays)) ? Math.min(31, Math.max(1, Number(settings.workDays))) : 22;
+    const workDays = Number.isFinite(Number(settings?.workDays)) ? Math.min(31, Math.max(1, Math.round(settings.workDays))) : 22;
     const workHours = Number.isFinite(Number(settings?.workHours)) ? Math.min(24, Math.max(1, Number(settings.workHours))) : 8;
 
     if (!Number.isFinite(salary) || salary <= 0 || !Number.isFinite(value) || value < 0) {
@@ -36,7 +36,8 @@ globalThis.Affordable ??= {};
           label = plural(hours, 'hour');
           phrase = `${label} of work`;
         } else {
-          const totalDays = Math.round(totalMinutes / 60 / workHours);
+          const days = minutes / 60 / workHours;
+          const totalDays = days < Math.min(10, workDays) ? Math.round(days * 10) / 10 : Math.round(days);
           if (totalDays < workDays) {
             label = plural(totalDays, 'day');
             phrase = `${label} of work`;

@@ -38,7 +38,7 @@ globalThis.Affordable ??= {};
     // Settings saved before workDays existed divided by 30 days; keep their numbers unchanged.
     const workDays = Number.isNaN(workDaysNumber)
       ? salary !== null ? 30 : DEFAULTS.workDays
-      : Math.min(31, Math.max(1, workDaysNumber));
+      : Math.min(31, Math.max(1, Math.round(workDaysNumber)));
 
     const rawWorkHours = input.workHours;
     const workHoursNumber = rawWorkHours === undefined || rawWorkHours === null || rawWorkHours === '' ? NaN : Number(rawWorkHours);
@@ -65,36 +65,8 @@ globalThis.Affordable ??= {};
     };
   }
 
-  function storageCall(method, argument) {
-    return new Promise((resolve, reject) => {
-      const area = globalThis.chrome?.storage?.sync;
-      if (!area || typeof area[method] !== 'function') {
-        reject(new Error('chrome.storage.sync is unavailable'));
-        return;
-      }
-      let settled = false;
-      const finish = (callback, value) => {
-        if (settled) return;
-        settled = true;
-        callback(value);
-      };
-      try {
-        const maybePromise = area[method](argument, (result) => {
-          const error = globalThis.chrome?.runtime?.lastError;
-          if (error) finish(reject, new Error(error.message || String(error)));
-          else finish(resolve, result);
-        });
-        if (maybePromise && typeof maybePromise.then === 'function') {
-          maybePromise.then((result) => finish(resolve, result), (error) => finish(reject, error));
-        }
-      } catch (error) {
-        finish(reject, error);
-      }
-    });
-  }
-
   async function loadSettings() {
-    const items = await storageCall('get', STORAGE_KEY);
+    const items = await chrome.storage.sync.get(STORAGE_KEY);
     return normaliseSettings(items && items[STORAGE_KEY]);
   }
 
@@ -105,7 +77,7 @@ globalThis.Affordable ??= {};
       const current = await loadSettings();
       const extra = patch && typeof patch === 'object' ? patch : {};
       const next = normaliseSettings({ ...current, ...extra });
-      await storageCall('set', { [STORAGE_KEY]: next });
+      await chrome.storage.sync.set({ [STORAGE_KEY]: next });
       return next;
     };
     const result = saveQueue.then(run, run);
