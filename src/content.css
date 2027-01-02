@@ -1,0 +1,300 @@
+/* Affordable: the note beside prices on shop pages.
+ *
+ * The engine adds no elements. It sets attributes on the shop's price element
+ * and this sheet draws the note from them:
+ *
+ *   data-affordable="3 days"       the note's text (or a percentage)
+ *   data-affordable-tier="0".."10" share of pay; only present with colour coding
+ *   data-affordable-over           above the per-item budget
+ *   html[data-affordable-hover]    show notes only while a price is pointed at
+ *
+ * card.js adds two more:
+ *   data-affordable-active         the price under the pointer or focus, also
+ *                                  when a shop lays a transparent link over it
+ *   html[data-affordable-settled]  the page has loaded; later notes appear
+ *                                  without the entrance, so a shop re-rendering
+ *                                  its prices never makes them blink
+ *
+ * Shops style prices with !important, odd fonts, strikethrough, uppercase and
+ * letter-spacing, on light, dark and coloured pages. So the note resets every
+ * property, uses fixed colours and system fonts (no webfont requests), and is
+ * an inline-block, which a shop's strikethrough cannot reach into. Selectors
+ * repeat the attribute to outrank a shop's own ::after rules.
+ *
+ * The dial at the start is a stopwatch face. With colour coding it fills, from
+ * twelve o'clock, with the share of a month's pay, so the share reads from its
+ * size as well as its colour.
+ */
+
+[data-affordable][data-affordable][data-affordable]::after {
+  content: attr(data-affordable) !important;
+
+  --affordable-ink: #1D2B40;
+  --affordable-paper: #F3F6FA;
+  --affordable-ring: rgba(29, 43, 64, 0.62);
+
+  display: inline-block !important;
+  vertical-align: middle !important;
+  box-sizing: border-box !important;
+  margin: -0.15em 0 -0.15em 0.4em !important;
+  padding: 0.1em 0.42em 0.14em 1.38em !important;
+
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+  font-size: clamp(11px, 0.58em, 12.5px) !important;
+  font-style: normal !important;
+  font-weight: 500 !important;
+  font-stretch: normal !important;
+  font-variant: normal !important;
+  font-variant-numeric: tabular-nums !important;
+  font-feature-settings: normal !important;
+  font-variation-settings: normal !important;
+  font-kerning: auto !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0 !important;
+  word-spacing: 0 !important;
+  text-transform: none !important;
+  text-decoration: none !important;
+  text-shadow: none !important;
+  text-indent: 0 !important;
+  text-align: left !important;
+  white-space: nowrap !important;
+  direction: ltr !important;
+  unicode-bidi: isolate !important;
+
+  color: var(--affordable-ink) !important;
+  -webkit-text-fill-color: var(--affordable-ink) !important;
+  -webkit-text-stroke: 0 !important;
+  background-color: var(--affordable-paper) !important;
+  border: 1px solid rgba(29, 43, 64, 0.16) !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+
+  /* The dial, in two layers to keep painting cheap: one radial gradient draws
+     the hub, the ring, and the paper that rounds off the corners of the
+     conic fill under it. */
+  background-image:
+    radial-gradient(closest-side, var(--affordable-hub, transparent) 0 22%, transparent 27% 68%, var(--affordable-ring) 74% 94%, var(--affordable-paper) 100%),
+    conic-gradient(var(--affordable-tint, transparent) calc(var(--affordable-share, 0) * 1turn), transparent 0) !important;
+  background-size: 0.86em 0.86em !important;
+  background-position: 0.36em 50% !important;
+  background-repeat: no-repeat !important;
+  --affordable-hub: var(--affordable-ring);
+
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  overflow: visible !important;
+  outline: none !important;
+  filter: none !important;
+  clip-path: none !important;
+  mask: none !important;
+  writing-mode: horizontal-tb !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  cursor: default !important;
+  float: none !important;
+  /* When the price is a flex or grid container the note is one of its items.
+     Keep its own size and centre it across the line, instead of stretching to
+     the tallest part of the price (a big dollar figure with raised cents). In
+     a grid it stays at the start of its cell, beside or under the price. */
+  flex: none !important;
+  order: 0 !important;
+  align-self: center !important;
+  justify-self: start !important;
+  position: static !important;
+  z-index: auto !important;
+  /* Not !important, or the entrance could not animate it. */
+  opacity: 1;
+  transform: none !important;
+}
+
+/* Colour coding. Without it the dial keeps just its hub. */
+[data-affordable][data-affordable-tier]::after { --affordable-hub: transparent !important; }
+[data-affordable][data-affordable-tier="0"]::after  { --affordable-share: 0.05; --affordable-tint: #2E7D32; }
+[data-affordable][data-affordable-tier="1"]::after  { --affordable-share: 0.1;  --affordable-tint: #3F8A2B; }
+[data-affordable][data-affordable-tier="2"]::after  { --affordable-share: 0.2;  --affordable-tint: #5E9220; }
+[data-affordable][data-affordable-tier="3"]::after  { --affordable-share: 0.3;  --affordable-tint: #7A9417; }
+[data-affordable][data-affordable-tier="4"]::after  { --affordable-share: 0.4;  --affordable-tint: #958D0F; }
+[data-affordable][data-affordable-tier="5"]::after  { --affordable-share: 0.5;  --affordable-tint: #AD7E0B; }
+[data-affordable][data-affordable-tier="6"]::after  { --affordable-share: 0.6;  --affordable-tint: #BD6A0D; }
+[data-affordable][data-affordable-tier="7"]::after  { --affordable-share: 0.7;  --affordable-tint: #C65513; }
+[data-affordable][data-affordable-tier="8"]::after  { --affordable-share: 0.8;  --affordable-tint: #C94118; }
+[data-affordable][data-affordable-tier="9"]::after  { --affordable-share: 0.9;  --affordable-tint: #C42D1D; }
+[data-affordable][data-affordable-tier="10"]::after { --affordable-share: 1;    --affordable-tint: #B3211F; }
+
+/* ---------- tight ----------
+   Where the engine finds no room for the note (narrow cards, prices in a box
+   sized to their text, or prices cut off with an ellipsis), it sets
+   data-affordable-tight. The note shrinks to its dial and floats like a
+   footnote mark on the price's top right corner, out of the flow: it uses no
+   space, and the price's own box cannot clip it. The card gives the time in
+   words; screen readers get it from the alternative text.
+
+   Anchor positioning pins the dial to the price's corner even when the price
+   is a flex or grid container. The name is scoped to each price, so a page
+   with a hundred prices has a hundred separate anchors. */
+
+[data-affordable-tight][data-affordable-tight][data-affordable] {
+  anchor-name: --affordable-price !important;
+  anchor-scope: --affordable-price !important;
+}
+[data-affordable-tight][data-affordable-tight][data-affordable][data-affordable]::after {
+  content: "" / attr(data-affordable) !important;
+  position: absolute !important;
+  position-anchor: --affordable-price !important;
+  top: anchor(top) !important;
+  left: anchor(right) !important;
+  right: auto !important;
+  bottom: auto !important;
+  translate: -35% -62% !important;
+  z-index: 1 !important;
+  width: 0.95em !important;
+  height: 0.95em !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: clamp(11px, 0.6em, 13px) !important;
+  border: 0 !important;
+  background-color: var(--affordable-paper) !important;
+  background-size: 100% 100% !important;
+  background-position: 0 0 !important;
+  box-shadow: 0 0 0 1.5px var(--affordable-paper), 0 0 0 2.5px rgba(29, 43, 64, 0.16) !important;
+}
+[data-affordable-tight][data-affordable-tight][data-affordable-over][data-affordable-over]::after {
+  content: "" / "Over budget" !important;
+  --affordable-tint: #A3161F;
+  --affordable-share: 1;
+  --affordable-hub: transparent;
+}
+
+/* ---------- entrance ----------
+   While the page loads, each note is stamped in: two steps of opacity over
+   120 ms. Stepped opacity restyles 200 notes twice instead of every frame,
+   which dropped no frames at 4x CPU slowdown where a smooth fade or slide
+   did. It starts at 15%, so a price the shop re-renders dims for a moment
+   instead of blinking; after load, card.js sets data-affordable-settled and
+   notes appear without it. */
+
+@keyframes affordable-in {
+  from { opacity: 0.15; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-affordable-settled]) [data-affordable][data-affordable][data-affordable]::after {
+    animation: affordable-in 120ms steps(2, jump-end) both !important;
+  }
+}
+
+/* ---------- over budget ----------
+   The price turns transparent instead of invisible, so it keeps its exact box
+   and still answers the pointer: pointing at the blank price, or focusing it
+   or the link around it, shows it again without moving anything. */
+
+[data-affordable-over][data-affordable-over]:not(:hover, :focus-within, :focus-visible *, [data-affordable-active]),
+[data-affordable-over][data-affordable-over]:not(:hover, :focus-within, :focus-visible *, [data-affordable-active]) * {
+  -webkit-text-fill-color: transparent !important;
+  text-decoration-color: transparent !important;
+  text-shadow: none !important;
+}
+[data-affordable-over][data-affordable-over]:not(:hover, :focus-within, :focus-visible *, [data-affordable-active]) :is(img, svg) {
+  opacity: 0 !important;
+}
+
+[data-affordable-over][data-affordable-over][data-affordable]::after {
+  content: "Over budget" !important;
+  --affordable-ink: #A3161F;
+  --affordable-paper: #FCEFEF;
+  --affordable-ring: rgba(163, 22, 31, 0.7);
+  border-color: rgba(163, 22, 31, 0.3) !important;
+}
+
+/* ---------- only on hover ----------
+   The note leaves the flow and floats where it would have been, so showing
+   and hiding it never moves the price or anything after it. An over-budget
+   note always shows: it explains the blank space. */
+
+@media (hover: hover) {
+  [data-affordable-hover] [data-affordable]:not([data-affordable-over], [data-affordable-tight])[data-affordable][data-affordable]::after {
+    position: absolute !important;
+    z-index: 2147483646 !important;
+    margin: 0 0 0 0.5em !important;
+    box-shadow: 0 1px 3px rgba(21, 36, 59, 0.2) !important;
+    animation: none !important;
+  }
+  [data-affordable-hover] [data-affordable]:not([data-affordable-over], :hover, :focus-within, :focus-visible *, [data-affordable-active])[data-affordable][data-affordable]::after {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
+
+/* Myntra and Noon clip the discount if a note shares the price row. */
+.ShoppableLooks-container:not([data-affordable-hover] *):has(.product-item-pricing [data-affordable]) {
+  /* Myntra fixes the height of this entire list, including its last row. */
+  height: auto;
+}
+
+.product-item-pricing, [data-qa$="product-box-price"] {
+  /* Narrow cards can truncate even the shop's own discount. Let it wrap
+     as a unit, but leave the original row alone in hover-only mode. */
+  &:not([data-affordable-hover] *):has([data-affordable]:not([data-affordable-tight])) {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+}
+
+.product-price:has(.product-discountedPrice), .product-item-pricing,
+[data-qa$="product-box-price"], [class*="_productLink_"] > [class*="_priceCtr_"] {
+  &:has([data-affordable]:not([data-affordable-tight])) {
+    position: relative;
+    padding-bottom: 22px;
+
+    [data-affordable]::after {
+      position: absolute !important;
+      left: 0 !important;
+      bottom: 0 !important;
+      margin: 0 !important;
+    }
+  }
+
+  /* Float hover notes outside the clipped panel without growing the row. */
+  @media (hover: hover) {
+    [data-affordable-hover] &:has([data-affordable]:not([data-affordable-tight], [data-affordable-over])) {
+      padding-bottom: 0;
+      anchor-name: --affordable-row;
+      anchor-scope: --affordable-row;
+
+      [data-affordable]::after {
+        position: fixed !important;
+        position-anchor: --affordable-row !important;
+        inset: anchor(bottom) auto auto anchor(left) !important;
+      }
+
+      /* Noon puts tags or the title below the price. Anchor to the start
+         of carousel cards: the next slide can cover their right edge. */
+      &:is([data-qa$="product-box-price"], [class*="_priceCtr_"]) [data-affordable]::after {
+        inset: auto auto anchor(top) anchor(left) !important;
+      }
+      &[data-qa="plp-product-box-price"] [data-affordable]::after {
+        inset: auto anchor(right) anchor(top) auto !important;
+      }
+    }
+  }
+}
+
+/* DMart has room beside the price, but its fixed-height section lets the
+   note wrap into the tax line. */
+section.text-primaryColor > p[data-affordable] {
+  white-space: nowrap;
+}
+
+/* Netmeds gives the price one line even when the discount wraps. */
+.card-desc .price:has(.price-section .priceDisplay[data-affordable]) {
+  height: auto !important;
+}
+
+@media (forced-colors: active) {
+  [data-affordable][data-affordable][data-affordable]::after {
+    border-color: CanvasText !important;
+  }
+}

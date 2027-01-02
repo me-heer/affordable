@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#EEF2F6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E1622" media="(prefers-color-scheme: dark)">
+  <title>Affordable</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <img class="top-icon" src="../images/affordable.svg" width="20" height="20" alt="">
+    <h1 class="top-name" translate="no">Affordable</h1>
+    <span class="save-status" id="saveStatus" role="status" aria-live="polite"></span>
+  </header>
+
+  <section class="site" id="site" aria-label="Where work time shows">
+    <div class="site-row">
+      <div class="site-text">
+        <p class="site-host" id="siteHost">This page</p>
+        <p class="site-state" id="siteState"></p>
+      </div>
+      <input class="switch" type="checkbox" role="switch" id="siteSwitch" aria-labelledby="siteSwitchLabel">
+      <span class="visually-hidden" id="siteSwitchLabel">Show work time on this shop</span>
+    </div>
+    <div class="site-row site-row-all">
+      <label class="site-all" for="allSwitch">All shops</label>
+      <input class="switch" type="checkbox" role="switch" id="allSwitch" aria-describedby="allState">
+    </div>
+    <p class="visually-hidden" id="allState"></p>
+  </section>
+
+  <main class="calc" aria-label="What a price costs you">
+    <div class="calc-fields">
+      <label class="calc-field">
+        <span class="calc-label">Take-home pay a month</span>
+        <span class="amount">
+          <span class="amount-symbol" id="salarySymbol" aria-hidden="true"></span>
+          <input id="salary" name="salary" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="Amount…">
+        </span>
+      </label>
+      <label class="calc-field">
+        <span class="calc-label">What does this cost?</span>
+        <span class="amount">
+          <span class="amount-symbol" id="priceSymbol" aria-hidden="true"></span>
+          <input id="price" name="price" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="Price…">
+        </span>
+      </label>
+    </div>
+
+    <div class="calc-month" id="month"></div>
+
+    <div class="calc-result" aria-live="polite" id="result">
+      <p class="calc-time" id="resultTime"></p>
+      <p class="calc-note" id="resultNote"></p>
+    </div>
+  </main>
+
+  <section class="display" aria-labelledby="displayTitle">
+    <h2 class="visually-hidden" id="displayTitle">How prices look</h2>
+    <div class="display-row">
+      <span class="display-label" id="showAsLabel">Show as</span>
+      <div class="choice" role="radiogroup" aria-labelledby="showAsLabel">
+        <label><input type="radio" name="showAs" value="time" id="showTime">Time</label>
+        <label><input type="radio" name="showAs" value="share" id="showShare">Share of pay</label>
+      </div>
+    </div>
+    <div class="display-row">
+      <label class="display-label" for="hoverSwitch">Only on hover</label>
+      <input class="switch" type="checkbox" role="switch" id="hoverSwitch">
+    </div>
+    <div class="display-row">
+      <label class="display-label" for="colourSwitch">Colour by cost</label>
+      <input class="switch" type="checkbox" role="switch" id="colourSwitch">
+    </div>
+  </section>
+
+  <footer class="foot">
+    <a href="settings.html" id="allSettings" target="_blank">All settings</a>
+  </footer>
+
+  <script src="../core/price.js"></script>
+  <script src="../core/time.js"></script>
+  <script src="../core/settings.js"></script>
+  <script src="../core/rates.js"></script>
+  <script src="../sites.js"></script>
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#EEF2F6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E1622" media="(prefers-color-scheme: dark)">
+  <title>Affordable settings</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="../content.css">
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to settings</a>
+
+  <header class="top">
+    <a class="top-brand" href="settings.html">
+      <img src="../images/affordable.svg" width="24" height="24" alt="">
+      <span translate="no">Affordable</span>
+    </a>
+    <span class="top-page" id="topPage">Settings</span>
+    <span class="save-status" id="saveStatus" role="status" aria-live="polite"></span>
+  </header>
+
+  <main id="main" tabindex="-1">
+
+    <!-- First run: one focused step -->
+    <section class="welcome" id="welcome" hidden aria-labelledby="welcomeTitle">
+      <h1 class="welcome-title" id="welcomeTitle">See prices as the work they take</h1>
+      <p class="welcome-lede">
+        On supported shops, Affordable puts a small note next to each price: how long you
+        work to earn it. Start with what you take home each month.
+      </p>
+
+      <div class="welcome-pay">
+        <label class="field-label" for="welcomeSalary">Take-home pay a month</label>
+        <div class="welcome-pay-row">
+          <span class="amount amount-xl">
+            <span class="amount-symbol" data-symbol aria-hidden="true"></span>
+            <input id="welcomeSalary" name="salary" data-setting="salary" type="text" inputmode="decimal"
+                   autocomplete="off" spellcheck="false" placeholder="Amount…" aria-describedby="welcomeSalaryHint welcomeSalaryError">
+          </span>
+          <select class="field-input" data-setting="currency" aria-label="Currency"></select>
+        </div>
+        <p class="hint" id="welcomeSalaryHint">After tax: the amount that reaches your account.</p>
+        <p class="field-error" id="welcomeSalaryError" hidden>Enter your take-home pay to continue.</p>
+      </div>
+
+      <figure class="welcome-demo">
+        <div class="month month-xl" id="welcomeMonth"></div>
+        <figcaption class="welcome-result" id="welcomeResult" aria-live="polite"></figcaption>
+      </figure>
+
+      <div class="welcome-more" id="welcomeHours" hidden>
+        <label class="field">
+          <span class="field-label">Work days a month</span>
+          <input class="field-input field-short" data-setting="workDays" name="workDays" type="number" inputmode="numeric" min="1" max="31" step="1" autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">Hours a day</span>
+          <input class="field-input field-short" data-setting="workHours" name="workHours" type="number" inputmode="decimal" min="1" max="24" step="any" autocomplete="off">
+        </label>
+      </div>
+
+      <p class="privacy">
+        Affordable uses your pay only to work out the time, and we never receive it. Chrome keeps
+        it with your browser settings and may sync it through your Google account.
+      </p>
+
+      <div class="welcome-actions">
+        <button type="button" class="button button-primary" id="welcomeDone">Done</button>
+        <button type="button" class="link-button" id="welcomeMore" aria-expanded="false" aria-controls="welcomeHours">Change work days and hours</button>
+        <a href="settings.html">All settings</a>
+      </div>
+      <p class="welcome-closed" id="welcomeClosed" hidden role="status">
+        You are set. Prices on supported shops now show work time. You can close this tab.
+      </p>
+    </section>
+
+    <!-- Settings -->
+    <div class="layout" id="settings" hidden>
+      <h1 class="visually-hidden">Settings</h1>
+
+      <section class="worktime" aria-labelledby="worktimeTitle">
+        <h2 class="worktime-title" id="worktimeTitle">Your working month</h2>
+
+        <label class="field">
+          <span class="field-label">Take-home pay a month</span>
+          <span class="amount amount-lg">
+            <span class="amount-symbol" data-symbol aria-hidden="true"></span>
+            <input id="salary" name="salary" data-setting="salary" type="text" inputmode="decimal"
+                   autocomplete="off" spellcheck="false" placeholder="Amount…">
+          </span>
+        </label>
+
+        <div class="worktime-pair">
+          <label class="field">
+            <span class="field-label">Work days a month</span>
+            <input class="field-input" data-setting="workDays" name="workDays" type="number" inputmode="numeric" min="1" max="31" step="1" autocomplete="off">
+          </label>
+          <label class="field">
+            <span class="field-label">Hours a day</span>
+            <input class="field-input" data-setting="workHours" name="workHours" type="number" inputmode="decimal" min="1" max="24" step="any" autocomplete="off">
+          </label>
+        </div>
+        <p class="field-error" id="hoursError" hidden></p>
+
+        <div class="month month-lg" id="worktimeMonth"></div>
+        <p class="worktime-rate" id="worktimeRate"></p>
+
+        <label class="field worktime-try">
+          <span class="field-label">Try a price</span>
+          <span class="amount">
+            <span class="amount-symbol" data-symbol aria-hidden="true"></span>
+            <input id="tryPrice" name="tryPrice" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="24,999…">
+          </span>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Currency of your pay</span>
+          <select class="field-input" id="currency" data-setting="currency"></select>
+          <span class="hint">Prices in other currencies are converted to this one.</span>
+        </label>
+
+        <p class="privacy privacy-small">
+          Your pay is used only to work out the time, and we never receive it. Chrome keeps it with your browser settings and may sync it through your Google account.
+        </p>
+      </section>
+
+      <div class="sections">
+        <section class="section" aria-labelledby="lookTitle">
+          <h2 id="lookTitle">How prices look</h2>
+          <p class="section-lede">Each example uses your pay and changes as you do. Point at one to see the card that opens on shops.</p>
+
+          <div class="option">
+            <div class="option-text">
+              <span class="option-label" id="showAsLabel">Show as</span>
+              <span class="hint">Time worked, or the share of a month’s pay.</span>
+            </div>
+            <div class="option-example shop"><span class="example" data-example="plain"></span></div>
+            <div class="choice" role="radiogroup" aria-labelledby="showAsLabel">
+              <label><input type="radio" name="showAs" value="time" id="showTime">Time</label>
+              <label><input type="radio" name="showAs" value="share" id="showShare">Share of pay</label>
+            </div>
+          </div>
+
+          <div class="option">
+            <div class="option-text">
+              <label class="option-label" for="hoverSwitch">Only on hover</label>
+              <span class="hint" id="hoverHint">The note appears while you point at a price.</span>
+            </div>
+            <div class="option-example shop" id="hoverExample"><span class="example" data-example="hover" tabindex="0"></span></div>
+            <input class="switch" type="checkbox" role="switch" id="hoverSwitch" data-setting="hoverMode" aria-describedby="hoverHint">
+          </div>
+
+          <div class="option">
+            <div class="option-text">
+              <label class="option-label" for="colourSwitch">Colour by cost</label>
+              <span class="hint" id="colourHint">The dial on each note fills and warms from green to red as a price takes more of your month.</span>
+            </div>
+            <div class="option-example shop option-example-stack">
+              <span class="example" data-example="small"></span>
+              <span class="example" data-example="plain"></span>
+              <span class="example" data-example="large"></span>
+            </div>
+            <input class="switch" type="checkbox" role="switch" id="colourSwitch" data-setting="colourCodePrices" aria-describedby="colourHint">
+          </div>
+
+          <div class="option">
+            <div class="option-text">
+              <label class="option-label" for="strictSwitch">Round up prices</label>
+              <span class="hint" id="strictHint"></span>
+            </div>
+            <div class="option-example shop"><span class="example" data-example="strict"></span></div>
+            <input class="switch" type="checkbox" role="switch" id="strictSwitch" data-setting="strictPriceMode" aria-describedby="strictHint">
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="budgetTitle">
+          <h2 id="budgetTitle">Per-item budget</h2>
+          <p class="section-lede">A price above this is hidden until you point at it, so a small buy does not quietly become a big one.</p>
+          <div class="budget">
+            <div class="field budget-field">
+              <label class="field-label" for="budget">Most you want to spend on one item</label>
+              <div class="budget-row">
+                <label class="amount" for="budget">
+                  <span class="amount-symbol" data-symbol aria-hidden="true"></span>
+                  <input id="budget" name="budget" data-setting="budget" type="text" inputmode="decimal"
+                         autocomplete="off" spellcheck="false" placeholder="No budget" aria-describedby="budgetTime">
+                </label>
+                <button type="button" class="button" id="budgetClear">Clear</button>
+              </div>
+              <p class="hint" id="budgetTime"></p>
+            </div>
+            <div class="option-example shop budget-example" id="budgetExample">
+              <span class="example" data-example="over" tabindex="0"></span>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="shopsTitle">
+          <h2 id="shopsTitle">Shops</h2>
+          <div class="option option-main">
+            <div class="option-text">
+              <label class="option-label" for="allSwitch">Show work time on shops</label>
+              <span class="hint" id="allHint">Turn this off to see every shop as it normally looks.</span>
+            </div>
+            <input class="switch" type="checkbox" role="switch" id="allSwitch" aria-describedby="allHint">
+          </div>
+
+          <div class="off-sites" id="offSites">
+            <h3>Switched off</h3>
+            <p class="hint" id="offEmpty">None. To switch one off, open Affordable while you are on that shop.</p>
+            <ul class="off-list" id="offList"></ul>
+          </div>
+
+          <div class="supported">
+            <h3>Supported shops</h3>
+            <div class="region-list" id="regionList"></div>
+            <p class="hint">Missing a shop? <a href="https://github.com/me-heer/affordable/issues/new" target="_blank" rel="noreferrer">Ask for it on GitHub</a>.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="../core/price.js"></script>
+  <script src="../core/time.js"></script>
+  <script src="../core/settings.js"></script>
+  <script src="../core/rates.js"></script>
+  <script src="../sites.js"></script>
+  <script src="shared.js"></script>
+  <script src="settings.js"></script>
+  <script src="../card.js"></script>
+</body>
+</html>

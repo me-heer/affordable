@@ -1,27 +1,17 @@
-let defaultSettings = {
-    salary: "5000",
-    hoverMode: false,
-    disabledSites: [],
-    colourCodePrices: true,
-    percentageMode: false,
-    budget: "",
-    strictPriceMode: true
-}
+importScripts('core/rates.js');
 
-chrome.runtime.onInstalled.addListener((details) => {
-    chrome.storage.sync.get("settings", ({ settings }) => {
-        if (!settings) {
-            chrome.storage.sync.set({ settings: defaultSettings });
-        } else {
-            // Enable strictPriceMode by default for existing users
-            if (settings.strictPriceMode === undefined) {
-                settings.strictPriceMode = true;
-                chrome.storage.sync.set({ settings });
-            }
-        }
-    });
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason === 'install') {
+    chrome.tabs.create({ url: chrome.runtime.getURL('ui/settings.html?welcome') });
+  }
+  Affordable.refreshRates();
+});
+chrome.runtime.onStartup.addListener(() => Affordable.refreshRates());
 
-    if (details && details.reason === 'install') {
-        chrome.runtime.openOptionsPage();
-    }
+// Document styles don't cross a shadow boundary. Keep the stylesheet private
+// to the extension rather than exposing it as a web-accessible resource.
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message !== 'badgeCSS') return;
+  fetch(chrome.runtime.getURL('content.css')).then(response => response.text()).then(respond);
+  return true;
 });
