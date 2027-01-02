@@ -7,7 +7,7 @@ Affordable is a Chrome extension that shows how long you work to earn each price
 
 [Get Affordable from the Chrome Web Store](https://chrome.google.com/webstore/detail/affordable/cpkjnccpkemkddljkidlfplaakmhpfje) · [Watch the video](https://www.youtube.com/watch?v=sQsiy999ENc)
 
-![Pointing at prices on Flipkart. A phone over the budget stays hidden until the pointer reaches it, then shows ₹90,000 and 1 month 3 days of work. A ₹11,000 phone shows 3 days.](assets/demo.gif)
+![Pointing at smart watch prices on Flipkart. A ₹650 watch opens a card with 1.4 hours of work. A watch over the ₹900 budget stays hidden until the pointer reaches it, then shows ₹1,000 and 2.2 hours. After scrolling, a ₹410 watch shows 54 minutes.](assets/demo.gif)
 
 ## What it does
 
@@ -25,7 +25,7 @@ The toolbar button also answers "what does this cost me?" for any price you type
 
 ## Privacy
 
-Affordable never sends your pay to us or to any server. Your settings are kept with your Chrome settings in `chrome.storage.sync`, so if you use Chrome sync, Chrome copies them to browsers where you are signed in.
+Affordable uses your pay only to work out the time, and we never receive it. Your settings are kept in `chrome.storage.sync`, so if you use Chrome sync, Chrome copies them through your Google account to browsers where you are signed in.
 
 The extension asks only for the `storage` and `activeTab` permissions. Its one network request is for exchange rates: when Chrome starts or the extension is installed, it fetches the day's rates from [open.er-api.com](https://open.er-api.com) if its copy is more than a day old. That request carries no settings. Without it, Affordable uses the rates it ships with.
 

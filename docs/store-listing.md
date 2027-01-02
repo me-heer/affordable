@@ -14,35 +14,36 @@ See how long you work to earn each price on the shops you use, based on your tak
 
 ### Description
 
-```text
-Affordable adds a small note beside each price on the shops you use: the hours or days you work to earn it.
+Google rejected the first 2.0.0 submission (Yellow Argon, excessive keywords) because this text named 14 shops. Name at most five shops or brands here, link to the full list instead, and use no keyword more than five times. See the [keyword spam rules](https://developer.chrome.com/docs/webstore/program-policies/spam-faq#keyword-spam).
 
-Enter your monthly take-home pay once. With ₹80,000 a month over 22 eight-hour work days, a ₹2,000 pair of shoes reads "4.4 hours" and a ₹25,000 phone "6.9 days". Seeing a price as work time makes it easier to decide whether something is worth it.
+```text
+Affordable puts a small note beside what you are about to buy: the hours or days you would work to earn it.
+
+Enter your monthly take-home pay once. At ₹80,000 a month over 22 eight-hour days, a ₹2,000 pair of shoes reads "4.4 hours" and a ₹25,000 phone "6.9 days".
 
 What you can do
-• See work time beside every price on supported shops.
-• Point at a price to open a card with your working month drawn as its work days, with the days that price costs filled in.
-• Show each price as a share of a month's pay instead of time.
-• Colour the note by cost, so cheaper items read green and costlier ones red. Its dial also fills, so the colour is never the only signal.
-• Round prices up, so ₹999 reads as ₹1,000. Point at the price to see the shop's figure.
-• Set a per-item budget. Prices above it stay hidden until you point at them.
-• Show notes only while you point at a price, if you prefer shops to look as they normally do.
-• Pick the currency you are paid in. Prices in other currencies are converted with daily exchange rates.
-• Type any price into the toolbar button to see what it would cost you.
-• Switch Affordable off for one shop, or for all of them, from the toolbar button.
+• Point at a price to open a card that draws your month and fills in the days it costs.
+• See the cost as a share of a month's pay instead of time.
+• Colour notes by cost, from green to red. A small dial fills too, so colour is never the only signal.
+• Round up, so ₹999 reads as ₹1,000.
+• Set a per-item budget. Anything above it stays hidden until you point at it.
+• Show notes only on hover, if you like pages to look as they normally do.
+• Choose the currency you are paid in. Amounts in other currencies are converted with daily exchange rates.
+• Type any amount into the toolbar popup to see how long it would take you to earn.
+• Turn it off for one site, or for all of them, in one click.
 
-Supported shops
-Affordable works on Amazon, Flipkart, Myntra, Ajio, Meesho, Nykaa, Tata CLiQ, Croma, BigBasket, eBay, AliExpress, Walmart, IKEA, Nike and more shops in India and around the world. Settings lists every shop it supports. To ask for another, open an issue at https://github.com/me-heer/affordable/issues/new.
+Where it works
+Version 2.0 supports 70 online stores, most of them in India. See the full list or ask for another at https://github.com/me-heer/affordable#supported-shops
 
 What is new in 2.0
-• Work time counts your own work days and hours, so small prices read in minutes and hours, not only whole days.
-• Prices in other currencies are converted to the one you are paid in.
-• A card that shows your working month when you point at a price.
-• A new look for the notes, the toolbar button, settings and first run, in light and dark.
-• Narrower permissions. Earlier versions could read every website. Affordable 2.0 runs only on the shops it supports.
+• Small amounts read in minutes and hours, not only whole days.
+• Foreign amounts are converted to your own currency.
+• The card that shows your month is new.
+• Notes, popup, settings and first run have a new look, in light and dark.
+• Permissions are narrower. Earlier versions could read every website. This one runs only on the stores it supports.
 
 Privacy
-Your pay is never sent to us. Affordable keeps your settings in Chrome's storage, which Chrome sync can copy to your other browsers through your own Google account. Prices are read on your device and not sent anywhere. The only network request downloads exchange rates and carries none of your data. There are no analytics or ads.
+We never receive your pay. Your settings stay in Chrome's storage, and Chrome sync may copy them through your own Google account. Amounts on a page are read on your device. The only network request downloads exchange rates and carries none of your data. There are no analytics or ads.
 ```
 
 ### Category and language
