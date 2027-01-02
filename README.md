@@ -7,7 +7,7 @@ Affordable is a Chrome extension that shows how long you work to earn each price
 
 [Get Affordable from the Chrome Web Store](https://chrome.google.com/webstore/detail/affordable/cpkjnccpkemkddljkidlfplaakmhpfje) · [Watch the video](https://www.youtube.com/watch?v=sQsiy999ENc)
 
-![Pointing at prices on Flipkart. A phone over the budget stays hidden until the pointer reaches it, then shows ₹90,000 and 1 month 3 days of work. A ₹11,000 phone shows 3 days.](assets/demo.gif)
+![Pointing at smart watch prices on Flipkart. A ₹650 watch opens a card with 1.4 hours of work. A watch over the ₹900 budget stays hidden until the pointer reaches it, then shows ₹1,000 and 2.2 hours. After scrolling, a ₹410 watch shows 54 minutes.](assets/demo.gif)
 
 ## What it does
 
