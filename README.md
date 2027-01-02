@@ -25,7 +25,7 @@ The toolbar button also answers "what does this cost me?" for any price you type
 
 ## Privacy
 
-Affordable never sends your pay to us or to any server. Your settings are kept with your Chrome settings in `chrome.storage.sync`, so if you use Chrome sync, Chrome copies them to browsers where you are signed in.
+Affordable uses your pay only to work out the time, and we never receive it. Your settings are kept in `chrome.storage.sync`, so if you use Chrome sync, Chrome copies them through your Google account to browsers where you are signed in.
 
 The extension asks only for the `storage` and `activeTab` permissions. Its one network request is for exchange rates: when Chrome starts or the extension is installed, it fetches the day's rates from [open.er-api.com](https://open.er-api.com) if its copy is more than a day old. That request carries no settings. Without it, Affordable uses the rates it ships with.
 
